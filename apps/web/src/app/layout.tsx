@@ -11,13 +11,14 @@ import { resolveAppBaseUrl } from '@/lib/app-base-url';
 import { resolveServerLocale } from '@/lib/server-locale';
 import { organizationJsonLd, websiteJsonLd } from '@/lib/seo-jsonld';
 import {
-  OPEN_GRAPH_ALTERNATE_LOCALES,
-  OPEN_GRAPH_LOCALE,
   SITE_NAME,
   ogAssetOrigin,
+  ogLocaleAlternates,
+  ogLocaleFor,
   siteDefaultMetadata,
   siteVerificationMetadata,
 } from '@/lib/seo';
+import { localizePath } from '@/lib/locale-path';
 
 /** Canonical site URL (custom domain). */
 const siteUrl = resolveAppBaseUrl();
@@ -50,9 +51,10 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     openGraph: {
       type: 'website',
-      locale: OPEN_GRAPH_LOCALE,
-      alternateLocale: [...OPEN_GRAPH_ALTERNATE_LOCALES],
-      url: siteUrl,
+      // Thai and Russian pages must not advertise an English og:url/og:locale.
+      locale: ogLocaleFor(locale),
+      alternateLocale: ogLocaleAlternates(locale),
+      url: `${siteUrl}${localizePath('/', locale) === '/' ? '' : localizePath('/', locale)}`,
       siteName: 'BuilTHAI',
       title,
       description,
@@ -84,7 +86,7 @@ export default async function RootLayout({
   return (
     <html lang={lang}>
       <body>
-        <JsonLd data={[organizationJsonLd(), websiteJsonLd()]} />
+        <JsonLd data={[organizationJsonLd(), websiteJsonLd(lang)]} />
         <SessionProvider>
           <LocaleProvider initialLocale={lang}>
             <InAppNotificationsProvider>

@@ -124,8 +124,18 @@ export function getIntakeProgress(intake: {
 
   const completedRatio = answered / estimatedTotal;
   const inProgressBoost = onQuestion ? 0.08 : 0;
+  /**
+   * Q-last: the estimated total is a guess (at least answered + 2), so the last
+   * question showed ~70%. On the final question the bar should read as "almost
+   * done" instead of stalling.
+   */
+  const onLastQuestion = onQuestion && answered + 1 >= estimatedTotal - 1;
   const percent = Math.round(
-    Math.min(92, Math.max(10, (completedRatio + inProgressBoost) * 100)),
+    Math.min(
+      92,
+      Math.max(10, (completedRatio + inProgressBoost) * 100),
+      onLastQuestion ? 90 : 0,
+    ),
   );
 
   return {

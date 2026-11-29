@@ -391,6 +391,10 @@ export function EstimateLinesEditor({
                     {t('estimateSection.shareOfTotal', {
                       percent: String(shareOfTotal),
                     })}
+                    {/* W6: tiny grey "~5%" is hard to read; a bar shows the share. */}
+                    <span className="estimate-line-share-bar" aria-hidden>
+                      <span style={{ width: `${shareOfTotal}%` }} />
+                    </span>
                   </span>
                 )}
                 {editable && (

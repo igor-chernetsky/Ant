@@ -19,6 +19,18 @@ export const SITE_NAME = 'BuilTHAI';
 export const OPEN_GRAPH_LOCALE = 'en_US';
 export const OPEN_GRAPH_ALTERNATE_LOCALES = ['ru_RU', 'th_TH'] as const;
 
+/** `og:locale` for a page language (`th_TH` for Thai, not `en_US`). */
+export function ogLocaleFor(locale: Locale): string {
+  return OG_LOCALES[locale] ?? OPEN_GRAPH_LOCALE;
+}
+
+/** `og:locale:alternate` — every language except the current one. */
+export function ogLocaleAlternates(locale: Locale): string[] {
+  return SUPPORTED_LOCALES.filter((item) => item !== locale).map(
+    (item) => OG_LOCALES[item],
+  );
+}
+
 const OG_IMAGE_ALT = 'BuilTHAI — AI-powered construction platform';
 
 const OG_LOCALES: Record<Locale, string> = {

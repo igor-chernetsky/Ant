@@ -501,7 +501,9 @@ export function IntakeWizard({
                       ? t('common.saving')
                       : activeQuestion.type === 'info'
                         ? t('intake.continue')
-                        : t('intake.next')}
+                        : remaining <= 1
+                          ? t('intake.lastAnswerButton')
+                          : t('intake.next')}
                   </button>
                 </div>
               </>

@@ -764,6 +764,21 @@ export function filterEstimateLines(input: {
  * Now only genuine duplicates (same trade, same description) are dropped; distinct
  * works of the same trade stay separate lines with their own ranges.
  */
+/**
+ * E-content: lines the model adds "just in case" ("Structural repairs as needed for
+ * roof support", "if required") inflate a simple repair into a six-figure job and
+ * destroy trust. They are not part of the described scope, so they are dropped
+ * rather than silently priced into the total.
+ */
+const SPECULATIVE_LINE_PATTERN =
+  /(\bas\s+(?:needed|required|necessary)\b|\bif\s+(?:needed|required|necessary|applicable)\b|\bto\s+be\s+(?:confirmed|determined)\b|\bpossibly\b|\bmaybe\b|\boptional\b|\bпри\s+необходимости\b|\bвозможно\b|\bопционально\b)/i;
+
+export function dropSpeculativeEstimateLines(
+  lines: EstimateLine[],
+): EstimateLine[] {
+  return lines.filter((line) => !SPECULATIVE_LINE_PATTERN.test(line.description));
+}
+
 export function dedupeSameTradeLines(lines: EstimateLine[]): EstimateLine[] {
   const seen = new Set<string>();
   const result: EstimateLine[] = [];
@@ -1989,7 +2004,9 @@ export function finalizeEstimateLines(input: {
   );
   // One priced row per catalog trade — stops replacement/install paraphrases
   // (and similar) from double-counting the same band.
-  const deduped = dedupeSameTradeLines(premiumAdjusted);
+  const deduped = dedupeSameTradeLines(
+    dropSpeculativeEstimateLines(premiumAdjusted),
+  );
   // Support works around an installed device (mounting, sealing, reinforcement)
   // are small works, not new construction over the whole roof.
   const supportCapped = capDeviceSupportLines({
@@ -2539,10 +2556,47 @@ function sharesImprovementTopic(a: string, b: string): boolean {
 const SPECIFICATION_INTENT_PATTERN =
   /\b(which|what|whats|type|kind|brand|make|colour|color|size|material|finish|model)\b|како[йеия]|бренд|марк|цвет|размер|материал|ยี่ห้อ|สี|ขนาด|ชนิด/i;
 
+/**
+ * W3: intake questions have semantic ids, so a covered id can rule out a whole
+ * follow-up topic. "When would you like to start? — As soon as possible" made the
+ * estimate ask about the timeline again, because the answer text ("as soon as
+ * possible") shares no words with "Is there a specific timeline…".
+ */
+const INTAKE_TOPIC_PATTERNS: Record<string, RegExp> = {
+  timeline:
+    /\b(timeline|schedule|start|deadline|completion|finish|when|duration|срок|начал|оконч|таймлайн|дата|กำหนดการ|เริ่ม|เสร็จ|ระยะเวลา)\b|начал|срок/i,
+  'approx-area':
+    /\b(area|sqm|m2|square|size|площад|кв\s?м|พื้นที่|ตร\s?ม)\b|площад|кв\.?\s?м/i,
+  'storey-count': /\b(storey|storeys|stories|floors|этаж|ชั้น)\b|этаж/i,
+  'property-type':
+    /\b(property type|commercial|residential|industrial|public|тип недвижим|ประเภท)\b/i,
+  'foundation-type': /\b(foundation|footing|piles|фундамент|ฐานราก|เสาเข็ม)\b/i,
+  'materials-notes':
+    /\b(material|tile|tiles|paint|finish|brand|colour|color|grade|материал|плитк|краск|бренд|цвет|วัสดุ|กระเบื้อง|สี)\b/i,
+  'electrical-scope': /\b(electrical|wiring|lighting|socket|panel|электр|светильник|Щит|ไฟ|ปลั๊ก)\b/i,
+  'sanitary-points':
+    /\b(plumbing|sanitary|bathroom|water point|drain|сантех|санузел|вод|น้ำ|สุขภัณฑ์)\b/i,
+  'special-systems':
+    /\b(pool|elevator|lift|basement|smart home|бассейн|лифт|подвал|สระ|ลิฟต์)\b/i,
+  'utility-connections':
+    /\b(utility|meter|connection|sewer|supply|подключ|счётчик|канализ|มิเตอร์|ไฟฟ้า|ประปา)\b/i,
+};
+
+/** Topic patterns for the intake questions the client has already answered. */
+export function intakeTopicPatterns(questionIds: string[]): RegExp[] {
+  const patterns: RegExp[] = [];
+  for (const id of questionIds) {
+    const pattern = INTAKE_TOPIC_PATTERNS[id.trim().toLowerCase()];
+    if (pattern) patterns.push(pattern);
+  }
+  return patterns;
+}
+
 export function filterImprovementQuestionsAgainstAnswers(
   candidates: string[],
   answeredQuestions: string[],
   answeredValues: string[] = [],
+  intakeQuestionIds: string[] = [],
 ): string[] {
   if (candidates.length === 0) {
     return [];
@@ -2563,6 +2617,7 @@ export function filterImprovementQuestionsAgainstAnswers(
     }))
     .filter((row) => row.tokens.size > 0);
 
+  const coveredTopics = intakeTopicPatterns(intakeQuestionIds);
   const kept: string[] = [];
   const keptTokens: Array<Set<string>> = [];
 
@@ -2572,6 +2627,9 @@ export function filterImprovementQuestionsAgainstAnswers(
 
     const lower = question.toLowerCase();
     if (answeredExact.has(lower)) continue;
+
+    // W3: the client already answered this topic in the intake wizard.
+    if (coveredTopics.some((pattern) => pattern.test(question))) continue;
 
     /**
      * Intake answers are facts, not questions: compare against them by topic. Two

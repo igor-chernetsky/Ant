@@ -524,6 +524,10 @@ export class EstimatesService {
       question: row.question,
       answer: row.answer,
     }));
+    /** Topics the intake already covered, so follow-ups must not repeat them. */
+    const intakeQuestionIds = (brief.ai?.intake?.answers ?? []).map(
+      (answer) => answer.questionId,
+    );
     /** Intake answers are confirmed facts: questions about them are repeats. */
     const intakeAnswers = (brief.ai?.intake?.answers ?? [])
       .flatMap((answer) => {
@@ -570,6 +574,7 @@ export class EstimatesService {
       scopeSummary: project.scopeSummary,
       estimateRefinementQa,
       intakeAnswers,
+      intakeQuestionIds,
       allowTinyLineShare: project.projectType === ProjectType.design,
       clientScopePreferences,
     });

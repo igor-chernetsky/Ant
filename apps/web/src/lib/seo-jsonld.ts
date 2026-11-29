@@ -35,14 +35,17 @@ export function organizationJsonLd(): JsonLdObject {
   };
 }
 
-export function websiteJsonLd(): JsonLdObject {
+export function websiteJsonLd(locale: string = 'en'): JsonLdObject {
   const siteUrl = resolveAppBaseUrl();
+  const localizedUrl =
+    locale === 'en' ? siteUrl : `${siteUrl}/${locale}`;
 
   return {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name: LEGAL_PLATFORM_NAME,
-    url: siteUrl,
+    url: localizedUrl,
+    inLanguage: locale,
     potentialAction: {
       '@type': 'SearchAction',
       target: {

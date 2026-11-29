@@ -66,7 +66,9 @@ body {
   position: relative;
   min-height: 100vh;
   min-height: 100dvh;
-  overflow-x: hidden;
+  /* `clip` (not `hidden`) — `hidden` turns this into a scroll container and breaks
+     position: sticky for the mobile status strip and the stage rail. */
+  overflow-x: clip;
   display: flex;
   flex-direction: column;
 }
@@ -17880,4 +17882,146 @@ textarea[data-invalid='true']:focus {
 .estimate-undo-toast .text-link {
   color: #93c5fd;
   font-weight: 600;
+}
+
+/* D: the confidence badge is a button — it explains itself and jumps to the
+   questions that improve it. */
+.estimate-confidence-badge--button {
+  cursor: pointer;
+  border: none;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.estimate-confidence-badge--button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.estimate-range-caption {
+  margin: 0 0 0.35rem;
+  font-size: 0.82rem;
+}
+
+.estimate-confidence-toast {
+  margin: 0 0 0.6rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+/* W5: on desktop the page scrolls as a whole; the sidebar no longer hides content
+   behind its own inner scrollbar. */
+@media (min-width: 960px) {
+  .page-shell--project .project-detail-layout {
+    overflow-y: auto;
+  }
+
+  .page-shell--project .project-detail-primary {
+    overflow: visible;
+  }
+
+  .page-shell--project .project-detail-sidebar {
+    overflow: visible;
+    height: auto;
+  }
+}
+
+/* N4-style: "Show more" is a link, not a grey button. */
+.project-hero-lead-toggle {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-size: 0.88rem;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* N8: the "same as scope" checkbox sits in one row, left-aligned under the label. */
+.publish-same-scope {
+  align-self: flex-start;
+  justify-content: flex-start;
+}
+
+/* G5: the "More" disclosure uses the same chevron as the rest. */
+.project-more > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.project-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.project-more > summary::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 150ms ease;
+  flex: 0 0 auto;
+}
+
+.project-more[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+/* V3-focus: an invalid field keeps the red ring while focused, even inside the
+   publish form where the generic focus style is more specific. */
+.publish-tender-modal input[data-invalid='true']:focus,
+.publish-tender-modal input[data-invalid='true']:focus-visible,
+.publish-employer-fields input[data-invalid='true']:focus,
+.publish-employer-fields input[data-invalid='true']:focus-visible {
+  border-color: var(--danger);
+  outline: 2px solid color-mix(in srgb, var(--danger) 55%, transparent);
+  outline-offset: 1px;
+  box-shadow: none;
+}
+
+/* W6: the share column gets a small bar so the percentages read at a glance. */
+.estimate-line-share-bar {
+  display: block;
+  width: 4.5rem;
+  height: 4px;
+  margin-top: 0.2rem;
+  border-radius: 999px;
+  background: var(--border-strong);
+  overflow: hidden;
+}
+
+.estimate-line-share-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: inherit;
+}
+
+/* Q12/E4: both CTAs live inside `display: grid` containers, so a plain
+   `width: auto` was overridden by the grid stretch and they still read as full
+   width on desktop. */
+@media (min-width: 768px) {
+  .intake-final-cta,
+  .estimate-refine-submit {
+    justify-self: start;
+    width: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .intake-final-cta,
+  .estimate-refine-submit {
+    justify-self: stretch;
+    width: 100%;
+  }
 }

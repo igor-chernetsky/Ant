@@ -575,52 +575,15 @@ export function ProjectHero({
             </>
           )}
 
-          {(showDesignHint || showNextConstructionHint ||
-            (isDesignTrack && Boolean(project.linkedProjectId))) && (
+          {isDesignTrack && project.linkedProjectId ? (
             <div className="project-hero-design-actions">
-              {showDesignHint ? (
-                canConvert ? (
-                  <button
-                    type="button"
-                    className={`text-link project-hero-design-hint${
-                      isNewBuild ? ' project-hero-design-hint--new-build' : ''
-                    }`}
-                    title={t('designPermits.convertTooltip')}
-                    disabled={converting || saving}
-                    onClick={() => void handleConvert()}
-                  >
-                    {t(designConvertHintKey)}
-                  </button>
-                ) : (
-                  <p
-                    className={`muted project-hero-design-hint${
-                      isNewBuild ? ' project-hero-design-hint--new-build' : ''
-                    }`}
-                    title={t('designPermits.convertTooltip')}
-                  >
-                    {t(designConvertHintKey)}
-                  </p>
-                )
-              ) : null}
-              {isDesignTrack && project.linkedProjectId ? (
-                <p className="muted project-hero-design-hint">
-                  <Link href={`/projects/${project.linkedProjectId}`}>
-                    {t('designPermits.viewLinkedConstruction')}
-                  </Link>
-                </p>
-              ) : null}
-              {showNextConstructionHint && (
-                <p className="muted project-hero-design-hint">
-                  {t('designPermits.nextConstructionHint')}
-                </p>
-              )}
-              {error && !editing && (
-                <p className="project-hero-edit-error" role="alert">
-                  {error}
-                </p>
-              )}
+              <p className="muted project-hero-design-hint">
+                <Link href={`/projects/${project.linkedProjectId}`}>
+                  {t('designPermits.viewLinkedConstruction')}
+                </Link>
+              </p>
             </div>
-          )}
+          ) : null}
 
           <div className="project-hero-meta-row">
             {chips.length > 0 && (

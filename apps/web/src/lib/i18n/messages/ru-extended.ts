@@ -1447,6 +1447,7 @@ export const ruExtended = {
     saveAnswer: "Сохранить ответ",
     yourAnswers: "Ваши ответы",
     progressLastQuestion: "Последний вопрос",
+    lastAnswerButton: "К итогам",
   },
   amendments: {
     title: "Правки заказчика",
@@ -1564,6 +1565,12 @@ export const ruExtended = {
     lineActionsAria: "Действия со строкой",
     lineRemoved: "Строка удалена: {description}",
     undoRemove: "Вернуть",
+    rangeCaption: "±{spread}% · {level}",
+    confidenceExplanation: "{level} ({percent}%). Основано на описании и {answers} ответах. Добавьте фото или ответьте на вопросы ниже, чтобы сузить диапазон.",
+    confidenceChanged: "Уверенность: {from} → {to}",
+    confidenceLevel_low: "Низкая",
+    confidenceLevel_medium: "Средняя",
+    confidenceLevel_high: "Высокая",
   },
   designPermits: {
     trackLabel: "DESIGN & PERMITS",

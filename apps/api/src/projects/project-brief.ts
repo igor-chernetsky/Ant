@@ -141,21 +141,81 @@ export type ReadinessGapContext = {
   hasEstimate?: boolean;
 };
 
+/**
+ * One checklist feeds both the percentage and the "Missing: …" line.
+ *
+ * S1-logic: the score used to be a fixed sum of weighted checks while the gaps were
+ * derived separately, so a project could sit at 90% and still say "missing scope
+ * details", or stay at 63% after every intake answer. Each item below has a weight
+ * and is named by the same predicate, so the remainder always has an explanation.
+ */
+const READINESS_WEIGHTS: Record<ReadinessGap, number> = {
+  description: 20,
+  district: 10,
+  tags: 20,
+  scope: 20,
+  intake: 20,
+};
+
+function intakeProgress(brief: ProjectBriefV1): number {
+  const intake = brief.ai?.intake;
+  if (!intake || !isIntakeInProgress(brief)) return 1;
+  const answered = intake.answers.filter(
+    (answer) => !answer.skipped && String(answer.value ?? '').trim() !== '',
+  ).length;
+  const asked = Math.max(intake.askedQuestionIds?.length ?? answered, answered, 1);
+  return Math.min(1, answered / asked);
+}
+
+function readinessState(
+  input: ReadinessInput,
+  context: ReadinessGapContext,
+): { score: number; gaps: ReadinessGap[] } {
+  const satisfied: Record<ReadinessGap, boolean> = {
+    description: Boolean(input.description && input.description.trim().length >= 20),
+    district: Boolean(input.district?.trim()),
+    tags: input.tagCount > 0,
+    scope:
+      context.hasEstimate === true || (input.brief.packages?.length ?? 0) > 0,
+    intake: intakeProgress(input.brief) >= 1,
+  };
+
+  /**
+   * The answers item only applies when the project actually has an intake. A legacy
+   * project without questions must not collect 20% for a step it never had, and it
+   * must not sit permanently below 100% for a step it cannot complete.
+   */
+  const intakeApplicable = input.brief.ai?.intake != null;
+
+  const gaps = (Object.keys(satisfied) as ReadinessGap[]).filter(
+    (gap) => !satisfied[gap] && (gap !== 'intake' || intakeApplicable),
+  );
+  const earned = (Object.keys(satisfied) as ReadinessGap[]).reduce(
+    (sum, gap) => {
+      if (gap === 'intake') {
+        if (!intakeApplicable) return sum;
+        // Partial credit while the wizard is running: the bar moves per answer.
+        return sum + READINESS_WEIGHTS.intake * intakeProgress(input.brief);
+      }
+      return sum + (satisfied[gap] ? READINESS_WEIGHTS[gap] : 0);
+    },
+    0,
+  );
+  const applicable = (Object.keys(satisfied) as ReadinessGap[]).reduce(
+    (sum, gap) =>
+      gap === 'intake' && !intakeApplicable ? sum : sum + READINESS_WEIGHTS[gap],
+    0,
+  );
+
+  const score = applicable > 0 ? (earned / applicable) * 100 : 0;
+  return { score: Math.round(score), gaps };
+}
+
 export function describeReadinessGaps(
   input: ReadinessInput,
   context: ReadinessGapContext = {},
 ): ReadinessGap[] {
-  const gaps: ReadinessGap[] = [];
-  if (!input.description || input.description.trim().length < 20) {
-    gaps.push('description');
-  }
-  if (!input.district?.trim()) gaps.push('district');
-  if (input.tagCount === 0) gaps.push('tags');
-  const scopeKnown =
-    context.hasEstimate === true || (input.brief.packages?.length ?? 0) > 0;
-  if (!scopeKnown) gaps.push('scope');
-  if (isIntakeInProgress(input.brief)) gaps.push('intake');
-  return gaps;
+  return readinessState(input, context).gaps;
 }
 
 function isIntakeInProgress(brief: ProjectBriefV1): boolean {
@@ -163,42 +223,11 @@ function isIntakeInProgress(brief: ProjectBriefV1): boolean {
   return status === 'awaiting_answers' || status === 'ready_to_submit';
 }
 
-export function computeReadinessScore(input: ReadinessInput): number {
-  let score = 0;
-
-  if (input.title.trim().length >= 3) score += 15;
-  if (input.description && input.description.trim().length >= 20) score += 15;
-  if (input.projectType !== ProjectType.other) score += 10;
-  if (input.propertyType) score += 10;
-  if (input.district?.trim()) score += 10;
-  if (input.tagCount >= 1) score += 15;
-  if (input.tagCount >= 3) score += 5;
-  if (input.brief.summary && input.brief.summary.length >= 30) score += 10;
-  if ((input.brief.packages?.length ?? 0) >= 1) score += 10;
-
-  score = Math.min(100, score);
-
-  /**
-   * S1: while the intake is running, unanswered questions are the main unknown, yet
-   * the checklist alone reported "90% ready" on a project with zero answers. Reserve
-   * 30 points for intake progress and scale the rest, so nothing reaches 100% until
-   * the questions are answered.
-   */
-  const intake = input.brief.ai?.intake;
-  if (intake && isIntakeInProgress(input.brief)) {
-    const answered = intake.answers.filter(
-      (answer) => !answer.skipped || String(answer.value ?? '').trim() !== '',
-    ).length;
-    const asked = Math.max(
-      intake.askedQuestionIds?.length ?? answered,
-      answered,
-      1,
-    );
-    const progress = Math.min(1, answered / asked);
-    score = Math.round(score * 0.7 + progress * 30);
-  }
-
-  return Math.max(0, Math.min(100, score));
+export function computeReadinessScore(
+  input: ReadinessInput,
+  context: ReadinessGapContext = {},
+): number {
+  return Math.max(0, Math.min(100, readinessState(input, context).score));
 }
 
 export function suggestTagSlugsFromText(text: string): string[] {

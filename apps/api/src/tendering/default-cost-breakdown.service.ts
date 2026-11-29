@@ -250,6 +250,13 @@ export class DefaultCostBreakdownService {
     }));
   }
 
+  /**
+   * W1: the key used to be the trade alone, so an estimate with five "roofing"
+   * lines produced a one-row template ("Demolition of damaged roof tiles…") and a
+   * contractor would never see the rest of the scope. Distinct works of the same
+   * trade must survive; only an exact duplicate (same trade *and* description) is
+   * dropped.
+   */
   private normalizeItems(
     items: DefaultCostBreakdownItem[],
   ): DefaultCostBreakdownItem[] {
@@ -261,12 +268,15 @@ export class DefaultCostBreakdownService {
       if (!trade) {
         continue;
       }
-      const key = trade.toLowerCase();
+      const description = item.description?.trim();
+      const key = `${trade.toLowerCase()}::${(description ?? '')
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}]+/gu, ' ')
+        .trim()}`;
       if (seen.has(key)) {
         continue;
       }
       seen.add(key);
-      const description = item.description?.trim();
       result.push({
         trade,
         ...(description ? { description } : {}),

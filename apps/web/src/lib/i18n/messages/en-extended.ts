@@ -1199,7 +1199,7 @@ export const enExtended = {
     area: "Area",
     areaHint: "Narrower zone within the region",
     locationNote: "Location note",
-    locationNoteHint: "Optional — landmark, BTS station, subdistrict, etc.",
+    locationNoteHint: "Landmark, BTS station, subdistrict, etc.",
     locationNotePlaceholder: "e.g. near BTS Thong Lo",
   },
   tags: {
@@ -1441,6 +1441,7 @@ export const enExtended = {
     saveAnswer: "Save answer",
     yourAnswers: "Your answers",
     progressLastQuestion: "Last question",
+    lastAnswerButton: "See summary",
   },
   amendments: {
     title: "Client amendments",
@@ -1558,6 +1559,12 @@ export const enExtended = {
     lineActionsAria: "Line actions",
     lineRemoved: "Line removed: {description}",
     undoRemove: "Undo",
+    rangeCaption: "±{spread}% · {level}",
+    confidenceExplanation: "{level} ({percent}%). Based on your description and {answers} answers. Add photos or answer the questions below to narrow the range.",
+    confidenceChanged: "Confidence: {from} → {to}",
+    confidenceLevel_low: "Low confidence",
+    confidenceLevel_medium: "Medium confidence",
+    confidenceLevel_high: "High confidence",
   },
   designPermits: {
     trackLabel: "DESIGN & PERMITS",

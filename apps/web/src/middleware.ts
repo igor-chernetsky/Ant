@@ -94,6 +94,12 @@ function withLocaleFromPath(request: NextRequest): NextResponse | null {
   headers.set(PATH_LOCALE_HEADER, locale);
 
   const response = NextResponse.rewrite(url, { request: { headers } });
+  /**
+   * Tell crawlers and browsers which language this HTML is in. `<html lang>` is
+   * already localised, but the HTTP header is what several SEO audit tools and
+   * translation pipelines read first.
+   */
+  response.headers.set('Content-Language', locale);
   response.cookies.set({
     name: LOCALE_COOKIE,
     value: locale,
@@ -109,7 +115,9 @@ function withNegotiatedLocale(request: NextRequest): NextResponse {
   // An explicit choice in the language switcher always wins.
   const cookieLocale = request.cookies.get(LOCALE_COOKIE)?.value;
   if (cookieLocale) {
-    return NextResponse.next();
+    const response = NextResponse.next();
+    response.headers.set('Content-Language', cookieLocale);
+    return response;
   }
 
   const locale = negotiateLocaleFromAcceptLanguage(
@@ -118,12 +126,15 @@ function withNegotiatedLocale(request: NextRequest): NextResponse {
   // Nothing to persist when the browser already wants the default: skipping the
   // cookie keeps `Set-Cookie` off every crawler response.
   if (!locale || locale === DEFAULT_LOCALE) {
-    return NextResponse.next();
+    const response = NextResponse.next();
+    response.headers.set('Content-Language', DEFAULT_LOCALE);
+    return response;
   }
 
   const headers = new Headers(request.headers);
   headers.set(NEGOTIATED_LOCALE_HEADER, locale);
   const response = NextResponse.next({ request: { headers } });
+  response.headers.set('Content-Language', locale);
 
   response.cookies.set({
     name: LOCALE_COOKIE,

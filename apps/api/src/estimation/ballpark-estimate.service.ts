@@ -69,6 +69,8 @@ type BallparkGenerateInput = {
    * follow-up question about the same topic ("which tile brand?") is a repeat.
    */
   intakeAnswers?: string[];
+  /** Ids of the intake questions the client already answered (semantic topics). */
+  intakeQuestionIds?: string[];
   allowTinyLineShare?: boolean;
   clientScopePreferences?: ClientEstimateScopePreferences;
   anomalyFeedback?: EstimateLineShareAnomaly[];
@@ -147,6 +149,7 @@ improvementQuestions: 0–5 items (in ${lang}) that would most improve confidenc
 CRITICAL: Intake answers (the client already stated these) and estimateRefinementQa are confirmed facts — do not ask about them again, not even as "exact requirements".
 CRITICAL: Do not repeat or rephrase questions already answered in estimateRefinementQa. If a topic+space was already covered (e.g. office finishing, warehouse lighting, plumbing), do not ask again with wording like "exact requirements" or "additional requirements". Prefer a genuinely new gap only; otherwise return [].
 Do NOT invent priced scope for unanswered gaps — put that uncertainty into improvementQuestions and keep confidence lower.
+Do not add speculative or optional works the client did not ask for (e.g. "structural repairs as needed", "if required"). Price only the described scope; if a risk is real, mention it in improvementQuestions instead of pricing it.
 When regenerating with previousEstimate and/or estimateRefinementQa, retain still-confirmed trades/lines unless answers change them; never drop confirmed scope.
 When clientScopePreferences is present, treat excludedLines as client-confirmed OUT OF SCOPE (omit unless new answers explicitly require them) and addedLines as client-confirmed REQUIRED scope (include and recalculate).
 Use regional reference prices as guidance; prefer mid-to-high of catalog bands for MEP networks, lighting fixtures, utility connections, and premium treatment systems.

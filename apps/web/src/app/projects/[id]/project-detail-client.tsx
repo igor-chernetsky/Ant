@@ -725,6 +725,67 @@ export function ProjectDetailPageClient({
   const estimate = project?.estimate ?? null;
 
   /**
+   * D: confidence is shown as a level, with the percentage only in the explanation.
+   * The spread caption ties the level to money: "±33% · Medium confidence".
+   */
+  const confidenceLevel =
+    estimate == null
+      ? 'medium'
+      : estimate.confidence >= 0.75
+        ? 'high'
+        : isLowEstimateConfidence(estimate.confidence)
+          ? 'low'
+          : 'medium';
+  const confidenceLevelKey =
+    confidenceLevel === 'high'
+      ? 'estimateSection.confidenceHigh'
+      : confidenceLevel === 'low'
+        ? 'estimateSection.confidenceLow'
+        : 'estimateSection.confidenceMedium';
+  const estimateSpreadPercent =
+    estimate && estimate.totals.midAmount > 0
+      ? Math.round(
+          ((estimate.totals.maxAmount - estimate.totals.minAmount) /
+            (2 * estimate.totals.midAmount)) *
+            100,
+        )
+      : 0;
+  const confidenceExplanation = estimate
+    ? t('estimateSection.confidenceExplanation', {
+        percent: String(Math.round(estimate.confidence * 100)),
+        level: t(confidenceLevelKey),
+        answers: String(project?.brief?.ai?.intake?.answers?.length ?? 0),
+      })
+    : '';
+  /** D4: tell the client when a recalculation moved the confidence level. */
+  const previousConfidenceRef = useRef<{ id: string; level: string } | null>(
+    null,
+  );
+  const [confidenceToast, setConfidenceToast] = useState<{
+    from: string;
+    to: string;
+  } | null>(null);
+  useEffect(() => {
+    if (!estimate?.id) return;
+    const previous = previousConfidenceRef.current;
+    if (
+      previous &&
+      previous.id === estimate.id &&
+      previous.level !== confidenceLevel
+    ) {
+      setConfidenceToast({ from: previous.level, to: confidenceLevel });
+      const timer = window.setTimeout(() => setConfidenceToast(null), 6000);
+      previousConfidenceRef.current = {
+        id: estimate.id,
+        level: confidenceLevel,
+      };
+      return () => window.clearTimeout(timer);
+    }
+    previousConfidenceRef.current = { id: estimate.id, level: confidenceLevel };
+    return undefined;
+  }, [estimate?.id, confidenceLevel]);
+
+  /**
    * The funnel's end: the visitor actually sees a priced estimate. Fired once per
    * estimate id with the campaign that brought the session in — this is the number
    * the ad spend must be judged by, not the home-page CTA clicks.
@@ -1055,6 +1116,20 @@ export function ProjectDetailPageClient({
               {showEstimateTenderDuo && (
                 <div className="project-detail-duo project-detail-duo--stacked">
                   {canManageWorkspace && estimate && (
+                    <>
+                    {confidenceToast && (
+                      <p className="estimate-confidence-toast" role="status">
+                        {t('estimateSection.confidenceChanged', {
+                          from: t(
+                            `estimateSection.confidenceLevel_${confidenceToast.from}`,
+                          ),
+                          to: t(
+                            `estimateSection.confidenceLevel_${confidenceToast.to}`,
+                          ),
+                        })}
+                      </p>
+                    )}
+
                     <section className="card estimate-card" id="project-estimate">
                       <div className="estimate-header">
                         <div className="estimate-header-main">
@@ -1074,27 +1149,48 @@ export function ProjectDetailPageClient({
                               max: formatThb(estimate.totals.maxAmount),
                             })}
                           </p>
+                          {/* D5: what the confidence level means for the money. */}
+                          <p className="muted estimate-range-caption">
+                            {t('estimateSection.rangeCaption', {
+                              spread: String(estimateSpreadPercent),
+                              level: t(confidenceLevelKey),
+                            })}
+                          </p>
                           <p className="muted estimate-meta estimate-excludes-note">
                             {t('projectHero.ballparkExcludesAdjustments')}
                           </p>
                         </div>
-                        {/* E6: a labelled badge instead of a percentage ring. */}
-                        <span
-                          className={`estimate-confidence-badge${
+                        {/* D1–D3: level as the signal, explanation on hover/tap,
+                            and a tap takes the client to the questions that help. */}
+                        <button
+                          type="button"
+                          className={`estimate-confidence-badge estimate-confidence-badge--button${
                             isLowEstimateConfidence(estimate.confidence)
                               ? ' estimate-confidence-badge--low'
                               : estimate.confidence >= 0.75
                                 ? ' estimate-confidence-badge--high'
                                 : ''
                           }`}
+                          title={confidenceExplanation}
+                          aria-label={confidenceExplanation}
+                          aria-describedby="estimate-confidence-help"
+                          onClick={() => {
+                            const section = document.getElementById(
+                              ESTIMATE_REFINE_SECTION_ID,
+                            );
+                            if (!section) return;
+                            section.scrollIntoView({
+                              behavior: 'smooth',
+                              block: 'start',
+                            });
+                            const details = section.querySelector('details');
+                            if (details) details.open = true;
+                          }}
                         >
-                          {t(
-                            estimate.confidence >= 0.75
-                              ? 'estimateSection.confidenceHigh'
-                              : isLowEstimateConfidence(estimate.confidence)
-                                ? 'estimateSection.confidenceLow'
-                                : 'estimateSection.confidenceMedium',
-                          )}
+                          {t(confidenceLevelKey)}
+                        </button>
+                        <span id="estimate-confidence-help" className="sr-only">
+                          {confidenceExplanation}
                         </span>
                       </div>
                       {isLowEstimateConfidence(estimate.confidence) && (
@@ -1176,6 +1272,7 @@ export function ProjectDetailPageClient({
                         </div>
                       )}
                     </section>
+                    </>
                   )}
 
                   {showTender && (

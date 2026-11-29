@@ -1440,6 +1440,7 @@ export const thExtended = {
     saveAnswer: "บันทึกคำตอบ",
     yourAnswers: "คำตอบของคุณ",
     progressLastQuestion: "คำถามสุดท้าย",
+    lastAnswerButton: "ดูสรุป",
   },
   amendments: {
     title: "การแก้ไขของลูกค้า",
@@ -1557,6 +1558,12 @@ export const thExtended = {
     lineActionsAria: "การกระทำกับรายการ",
     lineRemoved: "ลบรายการแล้ว: {description}",
     undoRemove: "เอาคืน",
+    rangeCaption: "±{spread}% · {level}",
+    confidenceExplanation: "{level} ({percent}%) ประมาณจากคำอธิบายและคำตอบ {answers} ข้อ เพิ่มรูปหรือตอบคำถามด้านล่างเพื่อลดช่วงราคา",
+    confidenceChanged: "ความมั่นใจ: {from} → {to}",
+    confidenceLevel_low: "ต่ำ",
+    confidenceLevel_medium: "ปานกลาง",
+    confidenceLevel_high: "สูง",
   },
   designPermits: {
     trackLabel: "DESIGN & PERMITS",

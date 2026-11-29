@@ -84,8 +84,10 @@ export function EmployerLegalFields({
         {fieldError('employerAddress')}
       </label>
       <label>
-        {t('contractTerms.employerRegistrationNo')}
-        <span className="field-optional">{t('createProject.optional')}</span>
+        <span className="field-label">
+          {t('contractTerms.employerRegistrationNo')}
+          <span className="field-optional">{t('createProject.optional')}</span>
+        </span>
         <input
           id={`${idPrefix}-employer-registration`}
           type="text"
