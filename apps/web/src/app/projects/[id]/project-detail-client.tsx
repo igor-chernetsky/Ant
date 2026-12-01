@@ -12,6 +12,7 @@ import {
   ESTIMATE_REFINE_SECTION_ID,
 } from '@/components/EstimateRefinementPanel';
 import { EstimateLinesEditor } from '@/components/EstimateLinesEditor';
+import { EstimateConfidenceRing } from '@/components/EstimateConfidenceRing';
 import { EstimateQuestionsPreview } from '@/components/EstimateQuestionsPreview';
 import { GuestDraftLeaveDialog } from '@/components/GuestDraftLeaveDialog';
 import { resolveGuardedNavigation } from '@/lib/guest-leave-guard';
@@ -1160,17 +1161,13 @@ export function ProjectDetailPageClient({
                             {t('projectHero.ballparkExcludesAdjustments')}
                           </p>
                         </div>
-                        {/* D1–D3: level as the signal, explanation on hover/tap,
-                            and a tap takes the client to the questions that help. */}
+                        {/* Circular confidence gauge: the percentage is visible
+                            again, the level lives in the caption under the range,
+                            and the ring itself is the shortcut to the questions
+                            that raise it. */}
                         <button
                           type="button"
-                          className={`estimate-confidence-badge estimate-confidence-badge--button${
-                            isLowEstimateConfidence(estimate.confidence)
-                              ? ' estimate-confidence-badge--low'
-                              : estimate.confidence >= 0.75
-                                ? ' estimate-confidence-badge--high'
-                                : ''
-                          }`}
+                          className="estimate-confidence-ring-button"
                           title={confidenceExplanation}
                           aria-label={confidenceExplanation}
                           aria-describedby="estimate-confidence-help"
@@ -1187,7 +1184,10 @@ export function ProjectDetailPageClient({
                             if (details) details.open = true;
                           }}
                         >
-                          {t(confidenceLevelKey)}
+                          <EstimateConfidenceRing
+                            confidence={estimate.confidence}
+                            tone={confidenceLevel}
+                          />
                         </button>
                         <span id="estimate-confidence-help" className="sr-only">
                           {confidenceExplanation}

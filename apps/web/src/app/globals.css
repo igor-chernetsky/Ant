@@ -18025,3 +18025,43 @@ textarea[data-invalid='true']:focus {
     width: 100%;
   }
 }
+
+/* The confidence ring is a button: it opens the questions that raise confidence. */
+.estimate-confidence-ring-button {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  display: inline-flex;
+  padding: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  border-radius: 999px;
+}
+
+.estimate-confidence-ring-button:hover .estimate-confidence-ring-value {
+  color: var(--accent-hover);
+}
+
+.estimate-confidence-ring-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Tone by level: green only reads as "done" when confidence is actually high. */
+.estimate-confidence-ring-progress--low {
+  stroke: #f59e0b;
+}
+
+.estimate-confidence-ring-progress--medium {
+  stroke: var(--accent);
+}
+
+.estimate-confidence-ring-progress--high {
+  stroke: #16a34a;
+}
+
+@media (max-width: 640px) {
+  .estimate-confidence-ring-button {
+    align-self: flex-start;
+  }
+}

@@ -7,12 +7,18 @@ interface EstimateConfidenceRingProps {
   confidence: number;
   size?: number;
   showCaption?: boolean;
+  /**
+   * Colour by confidence level instead of one green stroke: green reads as "done",
+   * amber as "low", blue/neutral as "medium".
+   */
+  tone?: 'low' | 'medium' | 'high';
 }
 
 export function EstimateConfidenceRing({
   confidence,
   size = 88,
   showCaption = true,
+  tone,
 }: EstimateConfidenceRingProps) {
   const { t } = useTranslation();
   const clamped = Math.min(1, Math.max(0, confidence));
@@ -45,7 +51,9 @@ export function EstimateConfidenceRing({
           strokeWidth={stroke}
         />
         <circle
-          className="estimate-confidence-ring-progress"
+          className={`estimate-confidence-ring-progress${
+            tone ? ` estimate-confidence-ring-progress--${tone}` : ''
+          }`}
           cx={size / 2}
           cy={size / 2}
           r={radius}
