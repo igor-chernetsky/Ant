@@ -4,6 +4,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect } from 'react';
 import Script from 'next/script';
 import { getGaMeasurementId, trackPageView } from '@/lib/analytics';
+import { getAdsTagId } from '@/lib/google-ads';
 
 function GaPageViews({ measurementId }: { measurementId: string }) {
   const pathname = usePathname();
@@ -24,12 +25,19 @@ function GaPageViews({ measurementId }: { measurementId: string }) {
  */
 export function GoogleAnalytics() {
   const measurementId = getGaMeasurementId();
-  if (!measurementId) return null;
+  /**
+   * Google Ads shares the same gtag.js loader: one script tags every destination,
+   * both ids are then registered with `gtag('config', …)`. Loading the loader twice
+   * would double every hit.
+   */
+  const adsTagId = getAdsTagId();
+  const loaderId = measurementId ?? adsTagId;
+  if (!loaderId) return null;
 
   return (
     <>
       <Script
-        src={`https://www.googletagmanager.com/gtag/js?id=${measurementId}`}
+        src={`https://www.googletagmanager.com/gtag/js?id=${loaderId}`}
         strategy="afterInteractive"
       />
       <Script id="ga4-init" strategy="afterInteractive">
@@ -38,12 +46,15 @@ export function GoogleAnalytics() {
           function gtag(){dataLayer.push(arguments);}
           window.gtag = gtag;
           gtag('js', new Date());
-          gtag('config', '${measurementId}', { send_page_view: false });
+          ${measurementId ? `gtag('config', '${measurementId}', { send_page_view: false });` : ''}
+          ${adsTagId ? `gtag('config', '${adsTagId}');` : ''}
         `}
       </Script>
-      <Suspense fallback={null}>
-        <GaPageViews measurementId={measurementId} />
-      </Suspense>
+      {measurementId ? (
+        <Suspense fallback={null}>
+          <GaPageViews measurementId={measurementId} />
+        </Suspense>
+      ) : null}
     </>
   );
 }

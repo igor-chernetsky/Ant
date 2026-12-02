@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { GoogleAnalytics } from '@/components/GoogleAnalytics';
+import { GoogleTagManager } from '@/components/GoogleTagManager';
 import { LandingAnalytics } from '@/components/LandingAnalytics';
 import { InAppNotificationsProvider } from '@/components/InAppNotificationsProvider';
 import { JsonLd } from '@/components/JsonLd';
@@ -86,6 +87,8 @@ export default async function RootLayout({
   return (
     <html lang={lang}>
       <body>
+        {/* GTM first: ad clicks must be measurable before anything renders. */}
+        <GoogleTagManager />
         <JsonLd data={[organizationJsonLd(), websiteJsonLd(lang)]} />
         <SessionProvider>
           <LocaleProvider initialLocale={lang}>

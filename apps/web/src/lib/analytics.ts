@@ -22,15 +22,24 @@ declare global {
 
 export type AnalyticsParam = string | number | boolean | undefined;
 
-/** Fire a GA4 event (no-op if gtag is not loaded). */
+/**
+ * Fire a product event.
+ *
+ * Send it to GA4 through gtag when gtag.js is loaded, and always push it onto the
+ * `dataLayer` so a Google Tag Manager trigger can fire on it — the Google Ads
+ * conversion tag lives in GTM and needs a dataLayer event, not a gtag call.
+ */
 export function trackEvent(
   name: string,
   params?: Record<string, AnalyticsParam>,
 ): void {
-  if (typeof window === 'undefined' || typeof window.gtag !== 'function') {
+  if (typeof window === 'undefined') {
     return;
   }
-  window.gtag('event', name, params);
+  if (typeof window.gtag === 'function') {
+    window.gtag('event', name, params);
+  }
+  window.dataLayer?.push({ event: name, ...params });
 }
 
 /**

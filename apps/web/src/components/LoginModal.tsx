@@ -12,6 +12,7 @@ import {
   signupWithPassword,
 } from '@/lib/session';
 import { AnalyticsEvents, trackEvent } from '@/lib/analytics';
+import { trackAdsSignupConversion } from '@/lib/google-ads';
 
 interface LoginModalProps {
   isOpen: boolean;
@@ -458,6 +459,9 @@ export function LoginModal({
           roles: roles.slice().sort().join(','),
           verify_email_required: Boolean(result.verifyEmail),
         });
+        // Google Ads "Регистрация" conversion: the account now exists. Fired here,
+        // not from a page, so a visit is never counted as a registration.
+        trackAdsSignupConversion();
         setPassword('');
         setDisplayName('');
         setRoles(['client']);

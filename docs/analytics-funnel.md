@@ -100,3 +100,29 @@ redesigning the page further.
 `lib/utm.ts` is pure (`readLandingContext`, `landingEventParams`) and accepts a
 storage stub, so the campaign mapping is unit-tested without a browser. The GA4
 `gtag` call itself is a no-op when `NEXT_PUBLIC_GA_MEASUREMENT_ID` is unset.
+
+## Google Ads: tag, GTM and the registration conversion
+
+Two Google products touch the site, and they must not count the same hit twice:
+
+| What | Where it lives | Why |
+|---|---|---|
+| Google Analytics 4 (`G-…`) | `gtag.js` loaded by `components/GoogleAnalytics.tsx` | Product events (`estimate_started`, `sign_up`, …) |
+| Google Ads base tag (`AW-18608164231`) | the **same** `gtag.js` loader; `gtag('config', 'AW-…')` | Remarketing + conversion attribution |
+| Ads conversion "Регистрация" | `lib/google-ads.ts` → `trackAdsSignupConversion()`, called from the signup success path in `LoginModal` | Fires exactly once, when the account is created |
+| Google Tag Manager (`GTM-M9KMWWXC`) | `components/GoogleTagManager.tsx` | Any further marketing tags |
+
+Rules that keep the numbers honest:
+
+1. **Do not paste Google's "conversion page" event snippet into the layout.** It would
+   fire on every page load and count visits as registrations. The conversion is sent
+   from the signup success path instead.
+2. **Do not add a second Ads conversion tag for the same action inside GTM.** One
+   action, one tag.
+3. `gtag.js` is loaded **once**; GA4 and Ads are both registered with `gtag('config')`.
+   A second loader script doubles every hit.
+4. Disable ads measurement on test builds with `NEXT_PUBLIC_GOOGLE_ADS_ID=off`
+   (GTM has `NEXT_PUBLIC_GTM_ID=off` for the same reason).
+
+`trackEvent` also pushes the event onto `window.dataLayer`, so a GTM trigger can fire on
+the same names (`estimate_shown`, `sign_up`, …) if a tag ever needs them.
