@@ -6,7 +6,12 @@
  * `off` value disables the tag on preview builds).
  */
 const DEFAULT_ADS_TAG_ID = 'AW-18608164231';
-const DEFAULT_SIGNUP_LABEL = 'EjJ0CLit1cMdEIebiKlF';
+/**
+ * Label of the "Sign-up" conversion action created in Google Ads on 3 Dec 2026.
+ * It replaced the earlier "Регистрация" action (label EjJ0CLit1cMdEIebiKlF), so a
+ * conversion now reports to the action the account actually optimises.
+ */
+const DEFAULT_SIGNUP_LABEL = 'e9O-COWBqMQdEIebiKlF';
 
 const ADS_TAG_PATTERN = /^AW-\d+$/;
 const ADS_LABEL_PATTERN = /^[A-Za-z0-9_-]+$/;

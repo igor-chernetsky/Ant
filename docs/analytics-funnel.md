@@ -109,7 +109,7 @@ Two Google products touch the site, and they must not count the same hit twice:
 |---|---|---|
 | Google Analytics 4 (`G-…`) | `gtag.js` loaded by `components/GoogleAnalytics.tsx` | Product events (`estimate_started`, `sign_up`, …) |
 | Google Ads base tag (`AW-18608164231`) | the **same** `gtag.js` loader; `gtag('config', 'AW-…')` | Remarketing + conversion attribution |
-| Ads conversion "Регистрация" | `lib/google-ads.ts` → `trackAdsSignupConversion()`, called from the signup success path in `LoginModal` | Fires exactly once, when the account is created |
+| Ads conversion "Sign-up" (`AW-18608164231/e9O-COWBqMQdEIebiKlF`) | `lib/google-ads.ts` → `trackAdsSignupConversion()`, called from the signup success path in `LoginModal` | Fires exactly once, when the account is created |
 | Google Tag Manager (`GTM-M9KMWWXC`) | `components/GoogleTagManager.tsx` | Any further marketing tags |
 
 Rules that keep the numbers honest:
