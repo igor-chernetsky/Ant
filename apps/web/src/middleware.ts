@@ -1,12 +1,21 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { CANONICAL_APP_ORIGIN, normalizeAppOrigin } from '@/lib/app-base-url';
-import { DEFAULT_LOCALE, LOCALE_COOKIE } from '@/lib/i18n/locales';
+import {
+  DEFAULT_LOCALE,
+  LOCALE_COOKIE,
+  SUPPORTED_LOCALES,
+  type Locale,
+} from '@/lib/i18n/locales';
 import {
   NEGOTIATED_LOCALE_HEADER,
   negotiateLocaleFromAcceptLanguage,
   PATH_LOCALE_HEADER,
 } from '@/lib/locale-negotiation';
-import { localeFromPathname, stripLocalePrefix } from '@/lib/locale-path';
+import {
+  localeFromPathname,
+  localizePath,
+  stripLocalePrefix,
+} from '@/lib/locale-path';
 
 /**
  * Two jobs, in order:
@@ -111,31 +120,50 @@ function withLocaleFromPath(request: NextRequest): NextResponse | null {
   return response;
 }
 
+/**
+ * Keep one language per URL.
+ *
+ * The unprefixed URL used to render Thai or Russian HTML when the browser asked for
+ * it, while its canonical stayed `/`: the same URL served two languages, and the Thai
+ * response even canonicalised to `/th`. Google sees that as "hreflang conflicts with
+ * canonical", distrusts the whole language cluster and may keep only the English URL
+ * in the index — which is exactly why searching a Thai phrase found nothing.
+ *
+ * So a visitor without an explicit choice is redirected to the localised URL instead
+ * (`/` → `/th`), and the prefixed page renders one language for everybody, crawlers
+ * included. A plain browser navigation (GET) is redirected; crawlers keep seeing a
+ * deterministic `/`.
+ */
 function withNegotiatedLocale(request: NextRequest): NextResponse {
-  // An explicit choice in the language switcher always wins.
-  const cookieLocale = request.cookies.get(LOCALE_COOKIE)?.value;
-  if (cookieLocale) {
-    const response = NextResponse.next();
-    response.headers.set('Content-Language', cookieLocale);
-    return response;
-  }
+  const cookieValue = request.cookies.get(LOCALE_COOKIE)?.value;
+  /** Validate the cookie: a stale or hand-edited value must not pick the URL. */
+  const cookieLocale: Locale | null =
+    SUPPORTED_LOCALES.find((item) => item === cookieValue) ?? null;
+  const locale =
+    cookieLocale ??
+    negotiateLocaleFromAcceptLanguage(request.headers.get('accept-language'));
 
-  const locale = negotiateLocaleFromAcceptLanguage(
-    request.headers.get('accept-language'),
-  );
-  // Nothing to persist when the browser already wants the default: skipping the
-  // cookie keeps `Set-Cookie` off every crawler response.
+  // Default language (or no preference): serve the unprefixed URL as English.
   if (!locale || locale === DEFAULT_LOCALE) {
     const response = NextResponse.next();
     response.headers.set('Content-Language', DEFAULT_LOCALE);
     return response;
   }
 
-  const headers = new Headers(request.headers);
-  headers.set(NEGOTIATED_LOCALE_HEADER, locale);
-  const response = NextResponse.next({ request: { headers } });
-  response.headers.set('Content-Language', locale);
+  if (request.method !== 'GET') {
+    const response = NextResponse.next();
+    response.headers.set('Content-Language', locale);
+    return response;
+  }
 
+  const url = request.nextUrl.clone();
+  url.pathname = localizePath(request.nextUrl.pathname, locale);
+
+  const response = NextResponse.redirect(url, 307);
+  response.headers.set('Content-Language', locale);
+  // The target depends on the visitor's language, never cache it for everyone.
+  response.headers.set('Vary', 'Accept-Language');
+  response.headers.set('Cache-Control', 'private, no-store');
   response.cookies.set({
     name: LOCALE_COOKIE,
     value: locale,

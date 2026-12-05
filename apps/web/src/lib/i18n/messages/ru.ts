@@ -182,6 +182,7 @@ export const ru: Messages = {
     forClients: 'Для заказчиков',
     forContractors: 'Для подрядчиков',
     followUs: 'Мы в соцсетях',
+    languageNav: 'Языки',
   },
   auth: {
     welcomeBack: 'С возвращением',

@@ -182,6 +182,7 @@ export const th: Messages = {
     forClients: 'สำหรับลูกค้า',
     forContractors: 'สำหรับผู้รับเหมา',
     followUs: 'ติดตามเรา',
+    languageNav: 'ภาษา',
   },
   auth: {
     welcomeBack: 'ยินดีต้อนรับกลับ',

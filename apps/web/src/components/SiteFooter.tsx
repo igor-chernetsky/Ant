@@ -3,10 +3,27 @@
 import Link from 'next/link';
 import { useTranslation } from '@/components/LocaleProvider';
 import { SocialLinks } from '@/components/SocialLinks';
+import {
+  LOCALE_LABELS,
+  SUPPORTED_LOCALES,
+  type Locale,
+} from '@/lib/i18n/locales';
+import { switchLocalePath } from '@/lib/locale-path';
 
 export function SiteFooter() {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const year = new Date().getFullYear();
+  /**
+   * Real links to the language versions.
+   *
+   * The switcher in the header is a JS dropdown, so crawlers never saw a single
+   * `href` to `/th` and discovered Thai pages only through the sitemap. These plain
+   * links make every language reachable by following the site itself.
+   */
+  const languageLinks = SUPPORTED_LOCALES.map((code: Locale) => ({
+    code,
+    href: switchLocalePath('/', code),
+  }));
 
   return (
     <footer className="site-footer">
@@ -39,6 +56,22 @@ export function SiteFooter() {
           <Link href="/contractor-agreement" className="text-link">
             {t('footer.contractorAgreement')}
           </Link>
+        </nav>
+        <nav
+          className="site-footer-languages"
+          aria-label={t('footer.languageNav')}
+        >
+          {languageLinks.map((link) => (
+            <a
+              key={link.code}
+              href={link.href}
+              className="text-link"
+              hrefLang={link.code}
+              aria-current={link.code === locale ? 'true' : undefined}
+            >
+              {LOCALE_LABELS[link.code]}
+            </a>
+          ))}
         </nav>
         <div className="site-footer-social">
           <p className="site-footer-social-label muted">

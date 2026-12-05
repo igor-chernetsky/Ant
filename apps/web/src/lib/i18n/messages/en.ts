@@ -181,6 +181,7 @@ export const en = {
     forClients: 'For clients',
     forContractors: 'For contractors',
     followUs: 'Follow us',
+    languageNav: 'Languages',
   },
   auth: {
     welcomeBack: 'Welcome back',
