@@ -17,6 +17,7 @@ import { useAppFormatters } from '@/hooks/useAppFormatters';
 import { useConfirmDialog } from '@/hooks/useConfirmDialog';
 import {
   adminHideProject,
+  adminResendProjectNotifications,
   adminUnhideProject,
   fetchAdminProjects,
   type AdminProjectListItem,
@@ -172,6 +173,25 @@ function EyeOffIcon() {
   );
 }
 
+function MailIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="m3 7 9 6 9-6" />
+    </svg>
+  );
+}
+
 function TrashIcon() {
   return (
     <svg
@@ -209,6 +229,7 @@ export default function AdminProjectsTablePage() {
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [items, setItems] = useState<AdminProjectListItem[]>([]);
   const [total, setTotal] = useState(0);
   const [hasMore, setHasMore] = useState(false);
@@ -440,6 +461,44 @@ export default function AdminProjectsTablePage() {
           ),
         );
       }
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : t('admin.projectsTableActionFailed'),
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /**
+   * Manual re-send of the "new project matching your specialties" email.
+   *
+   * Useful after a matching-rule fix: contractors who missed the first blast get it,
+   * everyone who already received it (or unsubscribed) is skipped server-side.
+   */
+  const handleNotify = async (item: AdminProjectListItem) => {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await adminResendProjectNotifications(item.id);
+      if (!result.emailConfigured) {
+        setError(t('admin.projectsTableNotifyNoEmail'));
+        return;
+      }
+      if (result.matched === 0) {
+        setNotice(t('admin.projectsTableNotifyNone'));
+        return;
+      }
+      setNotice(
+        t('admin.projectsTableNotifyDone', {
+          sent: result.sent,
+          already: result.alreadyNotified,
+          matched: result.matched,
+        }),
+      );
     } catch (err: unknown) {
       setError(
         err instanceof Error
@@ -723,6 +782,7 @@ export default function AdminProjectsTablePage() {
         </section>
 
         {error && <p className="form-error">{error}</p>}
+        {notice && <p className="form-success">{notice}</p>}
 
         <div className="admin-projects-table-wrap">
           <table className="admin-projects-table">
@@ -941,6 +1001,16 @@ export default function AdminProjectsTablePage() {
                             >
                               <OpenIcon />
                             </Link>
+                            <button
+                              type="button"
+                              className="icon-button admin-projects-action-btn"
+                              disabled={busy}
+                              aria-label={t('admin.projectsTableNotifyContractors')}
+                              title={t('admin.projectsTableNotifyContractors')}
+                              onClick={() => void handleNotify(item)}
+                            >
+                              <MailIcon />
+                            </button>
                             <button
                               type="button"
                               className="icon-button admin-projects-action-btn"

@@ -23,7 +23,8 @@ import { PLATFORM_SOCIAL_LINKS } from './branding';
 import { bidMessageEmailCopy } from './notification-i18n';
 import {
   contractorProjectTypeMatches,
-  contractorTagsMatchProject,
+  contractorSelectableTagSlugs,
+  contractorTagsMeetMatchingThreshold,
 } from '../tendering/contractor-project-matching.util';
 import {
   MATCHING_PROJECT_EMAILS_DAILY_CAP,
@@ -506,14 +507,19 @@ ${footer}
     const project = await this.prisma.project.findUnique({
       where: { id: projectId },
       include: {
-        tags: { include: { tag: true } },
+        tags: { include: { tag: { include: { group: true } } } },
         tender: { select: { id: true, status: true } },
       },
     });
     if (!project?.tender) return null;
 
     const tender = project.tender;
-    const projectTagSlugs = project.tags.map((row) => row.tag.slug);
+    const projectTagSlugs = contractorSelectableTagSlugs(
+      project.tags.map((row) => ({
+        slug: row.tag.slug,
+        groupSlug: row.tag.group?.slug ?? null,
+      })),
+    );
     const projectLocation = {
       regionSlug: project.locationRegionSlug,
       areaSlug: project.locationAreaSlug,
@@ -553,7 +559,7 @@ ${footer}
       ) {
         return false;
       }
-      return contractorTagsMatchProject(
+      return contractorTagsMeetMatchingThreshold(
         contractor.tagSlugs ?? [],
         projectTagSlugs,
       );
@@ -1714,9 +1720,84 @@ ${footer}
     const loaded = await this.loadMatchingContractorsForProject(projectId);
     if (!loaded) return;
 
+    const result = await this.sendMatchingEmails(projectId, loaded, {
+      skipAlreadyNotified: false,
+      ignoreDailyCap: false,
+    });
+
+    this.logger.log(
+      `Matching project notifications for ${projectId}: sent ${result.sent} (tender ${loaded.tender.status})`,
+    );
+  }
+
+  /**
+   * Admin action: send the matching email again for one project, but only to the
+   * contractors who never received it — e.g. when the old matching rule excluded
+   * them at publish time and the rule has since been fixed.
+   *
+   * The opt-in preference is still respected (nobody who unsubscribed gets mail), and
+   * the daily cap is skipped on purpose: this is a single deliberate resend, not a
+   * background blast.
+   */
+  async resendMatchingContractorsForProject(projectId: string): Promise<{
+    emailConfigured: boolean;
+    matched: number;
+    alreadyNotified: number;
+    skippedByPreference: number;
+    sent: number;
+    failed: number;
+  }> {
+    const empty = {
+      emailConfigured: this.mail.isConfigured(),
+      matched: 0,
+      alreadyNotified: 0,
+      skippedByPreference: 0,
+      sent: 0,
+      failed: 0,
+    };
+    if (!empty.emailConfigured) return empty;
+
+    const loaded = await this.loadMatchingContractorsForProject(projectId);
+    if (!loaded) return empty;
+
+    const result = await this.sendMatchingEmails(projectId, loaded, {
+      skipAlreadyNotified: true,
+      ignoreDailyCap: true,
+    });
+
+    this.logger.log(
+      `Manual matching resend for ${projectId}: sent ${result.sent}, already notified ${result.alreadyNotified}, skipped by preference ${result.skippedByPreference}, failed ${result.failed}`,
+    );
+
+    return {
+      emailConfigured: true,
+      matched: loaded.contractors.length,
+      ...result,
+    };
+  }
+
+  private async sendMatchingEmails(
+    projectId: string,
+    loaded: NonNullable<
+      Awaited<
+        ReturnType<NotificationsService['loadMatchingContractorsForProject']>
+      >
+    >,
+    options: { skipAlreadyNotified: boolean; ignoreDailyCap: boolean },
+  ): Promise<{
+    sent: number;
+    alreadyNotified: number;
+    skippedByPreference: number;
+    failed: number;
+  }> {
     const { project, tender, contractors } = loaded;
     const isClarificationPhase = tender.status === TenderStatus.draft;
-    let notifiedCount = 0;
+    const result = {
+      sent: 0,
+      alreadyNotified: 0,
+      skippedByPreference: 0,
+      failed: 0,
+    };
 
     for (const contractor of contractors) {
       const existingBid = await this.prisma.bid.findFirst({
@@ -1729,13 +1810,36 @@ ${footer}
       });
       if (existingBid) continue;
 
+      if (options.skipAlreadyNotified) {
+        const alreadySent = await this.prisma.notificationEmailLog.findFirst({
+          where: {
+            userId: contractor.userId,
+            projectId,
+            kind: NotificationEmailKind.contractor_matching_project,
+          },
+          select: { id: true },
+        });
+        if (alreadySent) {
+          result.alreadyNotified += 1;
+          continue;
+        }
+      }
+
       const { ok } = await this.shouldSend(
         contractor.userId,
         'emailMatchingProjects',
       );
-      if (!ok) continue;
+      if (!ok) {
+        result.skippedByPreference += 1;
+        continue;
+      }
 
-      if (!(await this.canSendMatchingToday(contractor.userId))) continue;
+      if (
+        !options.ignoreDailyCap &&
+        !(await this.canSendMatchingToday(contractor.userId))
+      ) {
+        continue;
+      }
 
       const locationPart = project.district
         ? ` in ${escapeHtml(project.district)}`
@@ -1763,14 +1867,14 @@ ${footer}
         outreach: true,
       });
       if (sent) {
-        notifiedCount += 1;
+        result.sent += 1;
         await delay(MATCHING_BLAST_DELAY_MS);
+      } else {
+        result.failed += 1;
       }
     }
 
-    this.logger.log(
-      `Matching project notifications for ${projectId}: sent ${notifiedCount} (tender ${tender.status})`,
-    );
+    return result;
   }
 
   /**

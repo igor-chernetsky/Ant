@@ -154,3 +154,26 @@ export async function adminUnhideProject(id: string): Promise<void> {
     await parseError(response, 'Failed to unhide project');
   }
 }
+
+export interface AdminMatchingResendResult {
+  emailConfigured: boolean;
+  matched: number;
+  alreadyNotified: number;
+  skippedByPreference: number;
+  sent: number;
+  failed: number;
+}
+
+/** Re-send the matching email for one project; contractors already emailed are skipped. */
+export async function adminResendProjectNotifications(
+  id: string,
+): Promise<AdminMatchingResendResult> {
+  const response = await fetchWithAuth(
+    `/api/admin/projects/${encodeURIComponent(id)}/notify-matching-contractors`,
+    { method: 'POST' },
+  );
+  if (!response.ok) {
+    await parseError(response, 'Failed to send matching emails');
+  }
+  return response.json() as Promise<AdminMatchingResendResult>;
+}

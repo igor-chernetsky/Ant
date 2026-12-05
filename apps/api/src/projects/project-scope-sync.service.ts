@@ -55,7 +55,14 @@ export class ProjectScopeSyncService {
       }
 
       const brief = (project.briefJson ?? {}) as unknown as ProjectBriefV1;
-      const tags = await this.prisma.tag.findMany({ select: { slug: true } });
+      const tags = await this.prisma.tag.findMany({
+      // `service`-group tags are catalogue filters: the contractor specialty pickers
+      // hide them, so a project tagged with one could never match anybody.
+      where: {
+        OR: [{ group: null }, { group: { slug: { not: 'service' } } }],
+      },
+      select: { slug: true },
+    });
       const availableTagSlugs = tags.map((tag) => tag.slug);
 
       let result =

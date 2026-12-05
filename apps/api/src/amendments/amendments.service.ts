@@ -171,7 +171,14 @@ export class AmendmentsService {
     const sorted = [...rows].sort(
       (a, b) => a.createdAt.getTime() - b.createdAt.getTime(),
     );
-    const tags = await this.prisma.tag.findMany({ select: { slug: true } });
+    const tags = await this.prisma.tag.findMany({
+      // `service`-group tags are catalogue filters: the contractor specialty pickers
+      // hide them, so a project tagged with one could never match anybody.
+      where: {
+        OR: [{ group: null }, { group: { slug: { not: 'service' } } }],
+      },
+      select: { slug: true },
+    });
     const availableTagSlugs = tags.map((t) => t.slug);
 
     let description = project.description;

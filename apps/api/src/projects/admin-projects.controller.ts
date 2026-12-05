@@ -12,6 +12,7 @@ import { ProjectStatus, ProjectType } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
+import { NotificationsService } from '../notifications/notifications.service';
 import { ProjectsService } from './projects.service';
 import type {
   AdminProjectSortBy,
@@ -22,7 +23,10 @@ import type {
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles('admin')
 export class AdminProjectsController {
-  constructor(private readonly projectsService: ProjectsService) {}
+  constructor(
+    private readonly projectsService: ProjectsService,
+    private readonly notifications: NotificationsService,
+  ) {}
 
   @Get()
   async list(
@@ -118,5 +122,14 @@ export class AdminProjectsController {
   @Post(':id/unhide')
   async unhideOne(@Param('id') id: string) {
     return this.projectsService.unhideForAdmin(id);
+  }
+
+  /**
+   * Re-send the "new project matching your specialties" email for one project.
+   * Contractors who already got it (or unsubscribed) are skipped.
+   */
+  @Post(':id/notify-matching-contractors')
+  async notifyMatchingContractors(@Param('id') id: string) {
+    return this.notifications.resendMatchingContractorsForProject(id);
   }
 }

@@ -11,7 +11,10 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { LocationsService } from '../locations/locations.service';
 import { ContractorProfilesService } from './contractor-profiles.service';
-import { contractorTagsMatchProject } from './contractor-project-matching.util';
+import {
+  contractorSelectableTagSlugs,
+  contractorTagsMatchProject,
+} from './contractor-project-matching.util';
 import type { ContractorCoveragePreview } from './tendering.types';
 
 const MAX_TENDER_INVITATIONS = 8;
@@ -73,7 +76,9 @@ export class TenderMatchingService {
 
   async getContractorCoverageForProject(
     project: Project & {
-      tags: Array<{ tag: { slug: string; label: string } }>;
+      tags: Array<{
+        tag: { slug: string; label: string; group: { slug: string } | null };
+      }>;
     },
     excludeUserId: string,
   ): Promise<ContractorCoveragePreview> {
@@ -81,7 +86,17 @@ export class TenderMatchingService {
       slug: row.tag.slug,
       label: row.tag.label,
     }));
-    const projectTagSlugs = projectTags.map((tag) => tag.slug);
+    /**
+     * Count only tags a contractor could select: a `service`-group tag is not in the
+     * specialty picker, so counting it reported "0 contractors cover your trades"
+     * even when the crafts themselves were fully covered.
+     */
+    const projectTagSlugs = contractorSelectableTagSlugs(
+      project.tags.map((row) => ({
+        slug: row.tag.slug,
+        groupSlug: row.tag.group?.slug ?? null,
+      })),
+    );
     const projectLocation = {
       regionSlug: project.locationRegionSlug,
       areaSlug: project.locationAreaSlug,

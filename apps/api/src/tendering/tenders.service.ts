@@ -512,7 +512,7 @@ export class TendersService {
     const project = await this.prisma.project.findUnique({
       where: { id: projectId },
       include: {
-        tags: { include: { tag: true } },
+        tags: { include: { tag: { include: { group: true } } } },
       },
     });
     if (!project) {
