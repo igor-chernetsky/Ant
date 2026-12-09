@@ -6,8 +6,10 @@ import { useTranslation } from '@/components/LocaleProvider';
 import {
   createMapMarkerElement,
   DEFAULT_MAP_ZOOM,
+  describeMapError,
   getMapStyleUrl,
   loadMapLibre,
+  supportsWebGl2,
   THAILAND_CENTER,
 } from '@/lib/map';
 import type { LocationCatalog } from '@/lib/locations';
@@ -37,10 +39,18 @@ export function LocationSearchMap({
   const [mapState, setMapState] = useState<'loading' | 'ready' | 'error'>(
     'loading',
   );
+  const [errorDetail, setErrorDetail] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     setMapState('loading');
+    setErrorDetail(null);
+
+    if (!supportsWebGl2()) {
+      setErrorDetail('WebGL2 is not available in this browser');
+      setMapState('error');
+      return;
+    }
 
     void loadMapLibre()
       .then((maplibregl) => {
@@ -70,15 +80,22 @@ export function LocationSearchMap({
         });
         // Only a failure before the first render means "map unavailable": later
         // 'error' events are individual tile requests and must not blank the map.
-        map.on('error', () => {
-          if (!cancelled && !map.loaded()) {
-            setMapState('error');
+        map.on('error', (event: { error?: unknown }) => {
+          if (cancelled || map.loaded()) {
+            return;
           }
+          const detail = describeMapError(event?.error);
+          console.error('[map]', detail, event);
+          setErrorDetail(detail);
+          setMapState('error');
         });
         mapRef.current = map;
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         if (!cancelled) {
+          const detail = describeMapError(error);
+          console.error('[map]', detail, error);
+          setErrorDetail(detail);
           setMapState('error');
         }
       });
@@ -214,6 +231,9 @@ export function LocationSearchMap({
     return (
       <div className="project-filters-map project-filters-map--placeholder">
         <p className="muted">{t('filters.mapUnavailable')}</p>
+        {errorDetail ? (
+          <p className="project-filters-map-loading muted">{errorDetail}</p>
+        ) : null}
       </div>
     );
   }

@@ -3,7 +3,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import { useTranslation } from '@/components/LocaleProvider';
-import { createMapMarkerElement, getMapStyleUrl, loadMapLibre } from '@/lib/map';
+import {
+  createMapMarkerElement,
+  describeMapError,
+  getMapStyleUrl,
+  loadMapLibre,
+  supportsWebGl2,
+} from '@/lib/map';
 import {
   fetchLocationCatalog,
   type LocationCatalog,
@@ -94,6 +100,11 @@ export function ProjectLocationMap({
     let cancelled = false;
     setMapState('loading');
 
+    if (!supportsWebGl2()) {
+      setMapState('hidden');
+      return;
+    }
+
     void loadMapLibre()
       .then((maplibregl) => {
         if (cancelled || !containerRef.current) {
@@ -132,8 +143,9 @@ export function ProjectLocationMap({
             setMapState('ready');
           }
         });
-        map.on('error', () => {
+        map.on('error', (event: { error?: unknown }) => {
           if (!cancelled && !map.loaded()) {
+            console.error('[map]', describeMapError(event?.error), event);
             setMapState('hidden');
           }
         });

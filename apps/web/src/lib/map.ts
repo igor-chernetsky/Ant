@@ -26,12 +26,53 @@ export type MapLibreModule = typeof import('maplibre-gl');
 
 let loadPromise: Promise<MapLibreModule> | null = null;
 
-/** Client-only lazy load: keeps the WebGL bundle out of the server render. */
+/**
+ * Client-only lazy load.
+ *
+ * MapLibre v6 is ESM-only and ships its web worker as a separate file: under a
+ * bundler the worker URL cannot be inferred, so `setWorkerUrl` is mandatory —
+ * without it the map object is created but no tiles ever render, which surfaced as
+ * our "map unavailable" placeholder. The `new URL(..., import.meta.url)` form lets
+ * Next emit the worker as a hashed asset (documented pattern for webpack and
+ * Turbopack in the v5→v6 migration guide).
+ */
 export function loadMapLibre(): Promise<MapLibreModule> {
   if (!loadPromise) {
-    loadPromise = import('maplibre-gl');
+    loadPromise = import('maplibre-gl').then((maplibre) => {
+      maplibre.setWorkerUrl(
+        new URL(
+          'maplibre-gl/dist/maplibre-gl-worker.mjs',
+          import.meta.url,
+        ).toString(),
+      );
+      return maplibre;
+    });
   }
   return loadPromise;
+}
+
+/**
+ * v6 dropped WebGL1: on a device without WebGL2 the `Map` constructor throws
+ * `GPUInitializationError`. Checking first turns a blank box into a clear message.
+ */
+export function supportsWebGl2(): boolean {
+  if (typeof document === 'undefined') {
+    return false;
+  }
+  try {
+    const canvas = document.createElement('canvas');
+    return Boolean(canvas.getContext('webgl2'));
+  } catch {
+    return false;
+  }
+}
+
+/** Short, human-readable reason for the placeholder ("WebGL2 is not available"). */
+export function describeMapError(error: unknown): string {
+  if (error instanceof Error && error.message) {
+    return error.message.slice(0, 140);
+  }
+  return 'The map could not be loaded';
 }
 
 export interface MapMarkerOptions {
