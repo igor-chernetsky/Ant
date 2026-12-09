@@ -7,6 +7,7 @@ import { JsonLd } from '@/components/JsonLd';
 import { LocaleProvider } from '@/components/LocaleProvider';
 import { NotificationToasts } from '@/components/NotificationToasts';
 import { SessionProvider } from '@/components/SessionProvider';
+import 'maplibre-gl/dist/maplibre-gl.css';
 import './globals.css';
 import { resolveAppBaseUrl } from '@/lib/app-base-url';
 import { resolveServerLocale } from '@/lib/server-locale';

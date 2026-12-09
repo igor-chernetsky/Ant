@@ -1,13 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Map as MapLibreMap } from 'maplibre-gl';
 import { useTranslation } from '@/components/LocaleProvider';
-import {
-  getGoogleMapsApiKey,
-  GOOGLE_MAPS_THEME,
-  loadGoogleMapsScript,
-  markerIcon,
-} from '@/lib/google-maps';
+import { createMapMarkerElement, getMapStyleUrl, loadMapLibre } from '@/lib/map';
 import {
   fetchLocationCatalog,
   type LocationCatalog,
@@ -56,21 +52,15 @@ export function ProjectLocationMap({
   areaSlug = null,
   caption = null,
 }: ProjectLocationMapProps) {
-  const { t, locale } = useTranslation();
+  const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<google.maps.Map | null>(null);
-  const markerRef = useRef<google.maps.Marker | null>(null);
+  const mapRef = useRef<MapLibreMap | null>(null);
   const [catalog, setCatalog] = useState<LocationCatalog | null>(null);
   const [mapState, setMapState] = useState<'idle' | 'loading' | 'ready' | 'hidden'>(
     'idle',
   );
 
   useEffect(() => {
-    if (!getGoogleMapsApiKey()) {
-      setMapState('hidden');
-      return;
-    }
-
     let cancelled = false;
     void fetchLocationCatalog()
       .then((next) => {
@@ -94,8 +84,8 @@ export function ProjectLocationMap({
   );
 
   useEffect(() => {
-    if (!getGoogleMapsApiKey() || !point) {
-      if (catalog && !point) {
+    if (!point) {
+      if (catalog) {
         setMapState('hidden');
       }
       return;
@@ -104,41 +94,49 @@ export function ProjectLocationMap({
     let cancelled = false;
     setMapState('loading');
 
-    void loadGoogleMapsScript(locale)
-      .then(() => {
+    void loadMapLibre()
+      .then((maplibregl) => {
         if (cancelled || !containerRef.current) {
           return;
         }
 
-        if (markerRef.current) {
-          markerRef.current.setMap(null);
-          markerRef.current = null;
-        }
+        mapRef.current?.remove();
         mapRef.current = null;
 
-        const map = new google.maps.Map(containerRef.current, {
-          center: { lat: point.lat, lng: point.lng },
+        const map = new maplibregl.Map({
+          container: containerRef.current,
+          style: getMapStyleUrl(),
+          center: [point.lng, point.lat],
           zoom: point.zoom,
-          mapTypeControl: false,
-          streetViewControl: false,
-          fullscreenControl: false,
-          zoomControl: false,
-          clickableIcons: false,
-          disableDefaultUI: true,
-          gestureHandling: 'none',
-          keyboardShortcuts: false,
-          styles: GOOGLE_MAPS_THEME,
-          draggable: false,
+          attributionControl: { compact: true },
+          // Decorative preview of the project area: no panning, zooming or rotation.
+          interactive: false,
+          dragRotate: false,
+          pitchWithRotate: false,
         });
         mapRef.current = map;
-        markerRef.current = new google.maps.Marker({
-          map,
-          position: { lat: point.lat, lng: point.lng },
-          title: point.label,
-          icon: markerIcon(google.maps, true, true),
-          clickable: false,
+
+        const element = createMapMarkerElement({
+          label: point.label,
+          selected: true,
+          large: true,
         });
-        setMapState('ready');
+        element.tabIndex = -1;
+        element.style.pointerEvents = 'none';
+        new maplibregl.Marker({ element })
+          .setLngLat([point.lng, point.lat])
+          .addTo(map);
+
+        map.on('load', () => {
+          if (!cancelled) {
+            setMapState('ready');
+          }
+        });
+        map.on('error', () => {
+          if (!cancelled && !map.loaded()) {
+            setMapState('hidden');
+          }
+        });
       })
       .catch(() => {
         if (!cancelled) {
@@ -148,13 +146,10 @@ export function ProjectLocationMap({
 
     return () => {
       cancelled = true;
-      if (markerRef.current) {
-        markerRef.current.setMap(null);
-        markerRef.current = null;
-      }
+      mapRef.current?.remove();
       mapRef.current = null;
     };
-  }, [catalog, locale, point]);
+  }, [catalog, point]);
 
   if (!point || mapState === 'hidden') {
     return null;

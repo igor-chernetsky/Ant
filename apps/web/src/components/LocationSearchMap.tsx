@@ -1,13 +1,15 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import type { Map as MapLibreMap, Marker } from 'maplibre-gl';
 import { useTranslation } from '@/components/LocaleProvider';
 import {
-  getGoogleMapsApiKey,
-  GOOGLE_MAPS_THEME,
-  loadGoogleMapsScript,
-  markerIcon,
-} from '@/lib/google-maps';
+  createMapMarkerElement,
+  DEFAULT_MAP_ZOOM,
+  getMapStyleUrl,
+  loadMapLibre,
+  THAILAND_CENTER,
+} from '@/lib/map';
 import type { LocationCatalog } from '@/lib/locations';
 import { areasForRegion } from '@/lib/locations';
 
@@ -18,8 +20,7 @@ interface LocationSearchMapProps {
   onLocationChange: (next: { regionSlug: string; areaSlug: string }) => void;
 }
 
-const THAILAND_CENTER = { lat: 13.2, lng: 100.5 };
-const DEFAULT_ZOOM = 6;
+type Bounds = { minLat: number; maxLat: number; minLng: number; maxLng: number };
 
 export function LocationSearchMap({
   catalog,
@@ -27,49 +28,54 @@ export function LocationSearchMap({
   areaSlug,
   onLocationChange,
 }: LocationSearchMapProps) {
-  const { t, locale } = useTranslation();
+  const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<google.maps.Map | null>(null);
-  const markersRef = useRef<google.maps.Marker[]>([]);
+  const mapRef = useRef<MapLibreMap | null>(null);
+  const markersRef = useRef<Marker[]>([]);
   const onLocationChangeRef = useRef(onLocationChange);
   onLocationChangeRef.current = onLocationChange;
   const [mapState, setMapState] = useState<'loading' | 'ready' | 'error'>(
-    () => (getGoogleMapsApiKey() ? 'loading' : 'error'),
+    'loading',
   );
 
   useEffect(() => {
-    if (!getGoogleMapsApiKey() || !containerRef.current) {
-      return;
-    }
-
     let cancelled = false;
     setMapState('loading');
-    for (const marker of markersRef.current) {
-      marker.setMap(null);
-    }
-    markersRef.current = [];
 
-    mapRef.current = null;
-
-    void loadGoogleMapsScript(locale)
-      .then(() => {
+    void loadMapLibre()
+      .then((maplibregl) => {
         if (cancelled || !containerRef.current || mapRef.current) {
-          if (!cancelled) {
-            setMapState('ready');
-          }
           return;
         }
 
-        mapRef.current = new google.maps.Map(containerRef.current, {
-          center: THAILAND_CENTER,
-          zoom: DEFAULT_ZOOM,
-          mapTypeControl: false,
-          streetViewControl: false,
-          fullscreenControl: false,
-          gestureHandling: 'cooperative',
-          styles: GOOGLE_MAPS_THEME,
+        const map = new maplibregl.Map({
+          container: containerRef.current,
+          style: getMapStyleUrl(),
+          center: [THAILAND_CENTER.lng, THAILAND_CENTER.lat],
+          zoom: DEFAULT_MAP_ZOOM,
+          attributionControl: { compact: true },
+          // Scroll wheel scrolls the page until the visitor opts in — the Google
+          // `gestureHandling: 'cooperative'` behaviour this map had before.
+          cooperativeGestures: true,
+          dragRotate: false,
+          pitchWithRotate: false,
+          touchPitch: false,
+          maxPitch: 0,
         });
-        setMapState('ready');
+        map.touchZoomRotate.disableRotation();
+        map.on('load', () => {
+          if (!cancelled) {
+            setMapState('ready');
+          }
+        });
+        // Only a failure before the first render means "map unavailable": later
+        // 'error' events are individual tile requests and must not blank the map.
+        map.on('error', () => {
+          if (!cancelled && !map.loaded()) {
+            setMapState('error');
+          }
+        });
+        mapRef.current = map;
       })
       .catch(() => {
         if (!cancelled) {
@@ -79,8 +85,14 @@ export function LocationSearchMap({
 
     return () => {
       cancelled = true;
+      for (const marker of markersRef.current) {
+        marker.remove();
+      }
+      markersRef.current = [];
+      mapRef.current?.remove();
+      mapRef.current = null;
     };
-  }, [locale]);
+  }, []);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -88,108 +100,114 @@ export function LocationSearchMap({
       return;
     }
 
-    for (const marker of markersRef.current) {
-      marker.setMap(null);
-    }
-    markersRef.current = [];
+    let cancelled = false;
 
-    const bounds = new google.maps.LatLngBounds();
-    const nextMarkers: google.maps.Marker[] = [];
+    void loadMapLibre().then((maplibregl) => {
+      if (cancelled || mapRef.current !== map) {
+        return;
+      }
 
-    const addMarker = (
-      position: google.maps.LatLngLiteral,
-      label: string,
-      selected: boolean,
-      large: boolean,
-      onClick: () => void,
-    ) => {
-      const marker = new google.maps.Marker({
-        map,
-        position,
-        title: label,
-        icon: markerIcon(google.maps, selected, large),
-        zIndex: selected ? 2 : 1,
-      });
-      marker.addListener('click', onClick);
-      nextMarkers.push(marker);
-      bounds.extend(position);
-    };
+      for (const marker of markersRef.current) {
+        marker.remove();
+      }
+      markersRef.current = [];
 
-    if (!regionSlug) {
-      // Country view: only region hubs (no area clutter).
-      for (const region of catalog.regions) {
-        addMarker(
-          { lat: region.lat, lng: region.lng },
-          region.label,
-          false,
-          true,
-          () => {
+      let bounds: Bounds | null = null;
+      const nextMarkers: Marker[] = [];
+
+      const addMarker = (
+        lat: number,
+        lng: number,
+        label: string,
+        selected: boolean,
+        large: boolean,
+        onClick: () => void,
+      ) => {
+        const element = createMapMarkerElement({ label, selected, large });
+        element.addEventListener('click', onClick);
+        const marker = new maplibregl.Marker({ element })
+          .setLngLat([lng, lat])
+          .addTo(map);
+        nextMarkers.push(marker);
+        bounds = bounds
+          ? {
+              minLat: Math.min(bounds.minLat, lat),
+              maxLat: Math.max(bounds.maxLat, lat),
+              minLng: Math.min(bounds.minLng, lng),
+              maxLng: Math.max(bounds.maxLng, lng),
+            }
+          : { minLat: lat, maxLat: lat, minLng: lng, maxLng: lng };
+      };
+
+      const fitBounds = (current: Bounds, padding: number, maxZoom: number) => {
+        map.fitBounds(
+          [
+            [current.minLng, current.minLat],
+            [current.maxLng, current.maxLat],
+          ],
+          { padding, maxZoom, duration: 0 },
+        );
+      };
+
+      if (!regionSlug) {
+        // Country view: only region hubs (no area clutter).
+        for (const region of catalog.regions) {
+          addMarker(region.lat, region.lng, region.label, false, true, () => {
             onLocationChangeRef.current({
               regionSlug: region.slug,
               areaSlug: '',
             });
-          },
-        );
-      }
-
-      if (nextMarkers.length > 0) {
-        map.fitBounds(bounds, 40);
-        google.maps.event.addListenerOnce(map, 'idle', () => {
-          const zoom = map.getZoom();
-          if (zoom != null && zoom > 7) {
-            map.setZoom(7);
-          }
-        });
-      } else {
-        map.setCenter(THAILAND_CENTER);
-        map.setZoom(DEFAULT_ZOOM);
-      }
-    } else {
-      // Region selected: only areas inside that region.
-      const region = catalog.regions.find((item) => item.slug === regionSlug);
-      const areas = areasForRegion(catalog, regionSlug);
-
-      for (const area of areas) {
-        addMarker(
-          { lat: area.lat, lng: area.lng },
-          area.label,
-          areaSlug === area.slug,
-          false,
-          () => {
-            onLocationChangeRef.current({
-              regionSlug: area.regionSlug,
-              areaSlug: area.slug,
-            });
-          },
-        );
-      }
-
-      if (areaSlug) {
-        const selected = areas.find((area) => area.slug === areaSlug);
-        if (selected) {
-          map.setCenter({ lat: selected.lat, lng: selected.lng });
-          map.setZoom(14);
-        } else if (nextMarkers.length > 0) {
-          map.fitBounds(bounds, 48);
-        } else if (region) {
-          map.setCenter({ lat: region.lat, lng: region.lng });
-          map.setZoom(11);
+          });
         }
-      } else if (nextMarkers.length > 0) {
-        map.fitBounds(bounds, 48);
-        google.maps.event.addListenerOnce(map, 'idle', () => {
-          const zoom = map.getZoom();
-          if (zoom != null && zoom > 12) {
-            map.setZoom(12);
-          }
-        });
-      } else if (region) {
-        map.setCenter({ lat: region.lat, lng: region.lng });
-        map.setZoom(11);
-      }
-    }
 
-    markersRef.current = nextMarkers;
+        if (bounds) {
+          fitBounds(bounds, 40, 7);
+        } else {
+          map.jumpTo({
+            center: [THAILAND_CENTER.lng, THAILAND_CENTER.lat],
+            zoom: DEFAULT_MAP_ZOOM,
+          });
+        }
+      } else {
+        // Region selected: only areas inside that region.
+        const region = catalog.regions.find((item) => item.slug === regionSlug);
+        const areas = areasForRegion(catalog, regionSlug);
+
+        for (const area of areas) {
+          addMarker(
+            area.lat,
+            area.lng,
+            area.label,
+            areaSlug === area.slug,
+            false,
+            () => {
+              onLocationChangeRef.current({
+                regionSlug: area.regionSlug,
+                areaSlug: area.slug,
+              });
+            },
+          );
+        }
+
+        const selected = areaSlug
+          ? areas.find((area) => area.slug === areaSlug)
+          : undefined;
+
+        if (selected) {
+          map.jumpTo({ center: [selected.lng, selected.lat], zoom: 14 });
+        } else if (bounds) {
+          fitBounds(bounds, 48, 12);
+        } else if (region) {
+          map.jumpTo({ center: [region.lng, region.lat], zoom: 11 });
+        }
+      }
+
+      markersRef.current = nextMarkers;
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [catalog, regionSlug, areaSlug, mapState]);
 
   if (mapState === 'error') {

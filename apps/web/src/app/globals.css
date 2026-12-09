@@ -18065,3 +18065,35 @@ textarea[data-invalid='true']:focus {
     align-self: flex-start;
   }
 }
+
+/* MapLibre markers: the same small circles the Google map drew, as DOM elements. */
+.map-marker {
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  background: #94a3b8;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+
+.map-marker--large {
+  width: 20px;
+  height: 20px;
+}
+
+.map-marker--selected {
+  background: #2563eb;
+}
+
+.map-marker:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.project-filters-map .maplibregl-ctrl-attrib,
+.project-hero-map-canvas .maplibregl-ctrl-attrib {
+  font-size: 0.62rem;
+}
