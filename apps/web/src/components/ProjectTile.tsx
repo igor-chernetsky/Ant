@@ -9,7 +9,11 @@ import { LoginModal } from '@/components/LoginModal';
 import { useTranslation } from '@/components/LocaleProvider';
 import { useSession } from '@/components/SessionProvider';
 import { useAppFormatters } from '@/hooks/useAppFormatters';
-import { formatThb, isLowEstimateConfidence } from '@/lib/estimate';
+import {
+  effectiveEstimateConfidence,
+  formatThb,
+  isLowEstimateConfidence,
+} from '@/lib/estimate';
 import {
   canOpenProjectDetail,
   getProjectOpenBlockReason,
@@ -111,6 +115,11 @@ export function ProjectTile({
     project.description && project.description.length > 160
       ? `${project.description.slice(0, 157)}…`
       : project.description;
+
+  /** Same capped confidence as the detail page, so tiles never disagree with it. */
+  const estimateConfidence = project.estimate
+    ? effectiveEstimateConfidence(project.estimate.confidence, project.estimate)
+    : null;
 
   const participationLabel = contractorParticipation
     ? formatParticipationLabel(contractorParticipation)
@@ -220,12 +229,12 @@ export function ProjectTile({
                 </p>
               </div>
               <EstimateConfidenceRing
-                confidence={project.estimate.confidence}
+                confidence={estimateConfidence ?? 0}
                 size={56}
                 showCaption={false}
               />
             </div>
-            {isLowEstimateConfidence(project.estimate.confidence) && (
+            {isLowEstimateConfidence(estimateConfidence ?? 1) && (
               <p className="project-tile-estimate-low-confidence" role="status">
                 {t('estimateSection.lowConfidenceHint')}
               </p>

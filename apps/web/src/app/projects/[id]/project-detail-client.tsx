@@ -55,7 +55,13 @@ import {
   type DocumentCategory,
   type ProjectDocument,
 } from '@/lib/documents';
-import { formatThb, isLowEstimateConfidence } from '@/lib/estimate';
+import {
+  effectiveEstimateConfidence,
+  estimateConfidenceLevel,
+  estimateSpreadPercent,
+  formatThb,
+  isLowEstimateConfidence,
+} from '@/lib/estimate';
 import type { BallparkEstimate } from '@/lib/estimate';
 import { isIntakeActive } from '@/lib/intake';
 import { isSessionExpiredError } from '@/lib/auth-client';
@@ -726,34 +732,28 @@ export function ProjectDetailPageClient({
   const estimate = project?.estimate ?? null;
 
   /**
-   * D: confidence is shown as a level, with the percentage only in the explanation.
-   * The spread caption ties the level to money: "±33% · Medium confidence".
+   * D: one confidence number for the client. The model self-reports a confidence,
+   * but the width of the money range caps it — a ±48% band cannot be "70% confident".
+   * The ring, the level and the explanation all use this capped value, so they can
+   * never disagree with the "±X% · Level" caption under the price.
    */
-  const confidenceLevel =
+  const displayedConfidence =
     estimate == null
-      ? 'medium'
-      : estimate.confidence >= 0.75
-        ? 'high'
-        : isLowEstimateConfidence(estimate.confidence)
-          ? 'low'
-          : 'medium';
+      ? 0
+      : effectiveEstimateConfidence(estimate.confidence, estimate.totals);
+  const confidenceLevel =
+    estimate == null ? 'medium' : estimateConfidenceLevel(displayedConfidence);
   const confidenceLevelKey =
     confidenceLevel === 'high'
       ? 'estimateSection.confidenceHigh'
       : confidenceLevel === 'low'
         ? 'estimateSection.confidenceLow'
         : 'estimateSection.confidenceMedium';
-  const estimateSpreadPercent =
-    estimate && estimate.totals.midAmount > 0
-      ? Math.round(
-          ((estimate.totals.maxAmount - estimate.totals.minAmount) /
-            (2 * estimate.totals.midAmount)) *
-            100,
-        )
-      : 0;
+  const spreadPercent =
+    estimate == null ? 0 : Math.round(estimateSpreadPercent(estimate.totals));
   const confidenceExplanation = estimate
     ? t('estimateSection.confidenceExplanation', {
-        percent: String(Math.round(estimate.confidence * 100)),
+        percent: String(Math.round(displayedConfidence * 100)),
         level: t(confidenceLevelKey),
         answers: String(project?.brief?.ai?.intake?.answers?.length ?? 0),
       })
@@ -1153,7 +1153,7 @@ export function ProjectDetailPageClient({
                           {/* D5: what the confidence level means for the money. */}
                           <p className="muted estimate-range-caption">
                             {t('estimateSection.rangeCaption', {
-                              spread: String(estimateSpreadPercent),
+                              spread: String(spreadPercent),
                               level: t(confidenceLevelKey),
                             })}
                           </p>
@@ -1185,7 +1185,7 @@ export function ProjectDetailPageClient({
                           }}
                         >
                           <EstimateConfidenceRing
-                            confidence={estimate.confidence}
+                            confidence={displayedConfidence}
                             tone={confidenceLevel}
                           />
                         </button>
@@ -1193,7 +1193,7 @@ export function ProjectDetailPageClient({
                           {confidenceExplanation}
                         </span>
                       </div>
-                      {isLowEstimateConfidence(estimate.confidence) && (
+                      {isLowEstimateConfidence(displayedConfidence) && (
                         <aside
                           className="estimate-low-confidence-notice"
                           role="status"

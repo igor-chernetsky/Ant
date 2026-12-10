@@ -5,6 +5,7 @@ import { useTranslation } from '@/components/LocaleProvider';
 import { EstimateRecalcReview } from '@/components/EstimateRecalcReview';
 import { LoadingOverlay } from '@/components/LoadingOverlay';
 import {
+  effectiveEstimateConfidence,
   isLowEstimateConfidence,
   refineProjectEstimate,
   type BallparkEstimate,
@@ -36,7 +37,10 @@ export function EstimateRefinementPanel({
 
   const canRefine = REFINE_STATUSES.has(project.status) && questions.length > 0;
   const highlightLowConfidence =
-    canRefine && isLowEstimateConfidence(estimate.confidence);
+    canRefine &&
+    isLowEstimateConfidence(
+      effectiveEstimateConfidence(estimate.confidence, estimate.totals),
+    );
 
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);

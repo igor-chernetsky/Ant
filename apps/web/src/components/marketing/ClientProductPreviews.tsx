@@ -10,7 +10,7 @@ import { ContractSigningStatusPill } from '@/components/ContractSigningStatusPil
 import { ContractSigningPartiesInline } from '@/components/ContractSigningPartiesInline';
 import { useTranslation } from '@/components/LocaleProvider';
 import { useAppFormatters } from '@/hooks/useAppFormatters';
-import { formatConfidence } from '@/lib/estimate';
+import { effectiveEstimateConfidence, formatConfidence } from '@/lib/estimate';
 import {
   demoContractAwaitingContractor,
   demoTenderMeta,
@@ -244,7 +244,10 @@ export function ClientEstimatePreview() {
         </p>
         <div className="product-preview-confidence">
           <span className="readiness-badge">
-            {formatConfidence(estimate.confidence)} {t('estimateSection.confidence')}
+            {formatConfidence(
+              effectiveEstimateConfidence(estimate.confidence, estimate.totals),
+            )}{' '}
+            {t('estimateSection.confidence')}
           </span>
         </div>
         <ul className="estimate-lines product-preview-estimate-lines">
