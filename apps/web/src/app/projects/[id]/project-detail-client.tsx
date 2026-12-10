@@ -734,8 +734,8 @@ export function ProjectDetailPageClient({
   /**
    * D: one confidence number for the client. The model self-reports a confidence,
    * but the width of the money range caps it — a ±48% band cannot be "70% confident".
-   * The ring, the level and the explanation all use this capped value, so they can
-   * never disagree with the "±X% · Level" caption under the price.
+   * The ring, the level and the explanation all use this capped value, so they
+   * agree with the price range.
    */
   const displayedConfidence =
     estimate == null
@@ -1150,21 +1150,20 @@ export function ProjectDetailPageClient({
                               max: formatThb(estimate.totals.maxAmount),
                             })}
                           </p>
-                          {/* D5: what the confidence level means for the money. */}
+                          {/* D5: the spread in money terms, without the word
+                              "confidence" — the ring alone carries confidence. */}
                           <p className="muted estimate-range-caption">
-                            {t('estimateSection.rangeCaption', {
+                            {t('estimateSection.rangeSpread', {
                               spread: String(spreadPercent),
-                              level: t(confidenceLevelKey),
                             })}
                           </p>
                           <p className="muted estimate-meta estimate-excludes-note">
                             {t('projectHero.ballparkExcludesAdjustments')}
                           </p>
                         </div>
-                        {/* Circular confidence gauge: the percentage is visible
-                            again, the level lives in the caption under the range,
-                            and the ring itself is the shortcut to the questions
-                            that raise it. */}
+                        {/* Circular confidence gauge: the percentage is visible,
+                            colour carries the level, and the ring is the shortcut
+                            to the questions that raise it. */}
                         <button
                           type="button"
                           className="estimate-confidence-ring-button"

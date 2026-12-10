@@ -1564,6 +1564,7 @@ export const enExtended = {
     lineRemoved: "Line removed: {description}",
     undoRemove: "Undo",
     rangeCaption: "±{spread}% · {level}",
+    rangeSpread: "Range ±{spread}%",
     confidenceExplanation: "{level} ({percent}%). Based on your description and {answers} answers. Add photos or answer the questions below to narrow the range.",
     confidenceChanged: "Confidence: {from} → {to}",
     confidenceLevel_low: "Low confidence",

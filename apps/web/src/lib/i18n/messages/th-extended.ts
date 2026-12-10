@@ -1563,6 +1563,7 @@ export const thExtended = {
     lineRemoved: "ลบรายการแล้ว: {description}",
     undoRemove: "เอาคืน",
     rangeCaption: "±{spread}% · {level}",
+    rangeSpread: "ช่วง ±{spread}%",
     confidenceExplanation: "{level} ({percent}%) ประมาณจากคำอธิบายและคำตอบ {answers} ข้อ เพิ่มรูปหรือตอบคำถามด้านล่างเพื่อลดช่วงราคา",
     confidenceChanged: "ความมั่นใจ: {from} → {to}",
     confidenceLevel_low: "ต่ำ",

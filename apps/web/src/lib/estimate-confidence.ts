@@ -11,8 +11,8 @@
 export const LOW_ESTIMATE_CONFIDENCE_THRESHOLD = 0.6;
 export const HIGH_ESTIMATE_CONFIDENCE_THRESHOLD = 0.75;
 
-/** A ±88% range around the midpoint reads as 0% confidence (linear cap). */
-const ZERO_CONFIDENCE_SPREAD_PERCENT = 88;
+/** A ±100% range around the midpoint reads as 0% confidence (linear cap). */
+const ZERO_CONFIDENCE_SPREAD_PERCENT = 100;
 
 export type EstimateTotalsLike = {
   minAmount: number;
@@ -32,7 +32,7 @@ export function estimateSpreadPercent(totals: EstimateTotalsLike): number {
   return ((totals.maxAmount - totals.minAmount) / (2 * totals.midAmount)) * 100;
 }
 
-/** Confidence implied by the range width alone: ±48% → ≈45%. */
+/** Confidence implied by the range width alone: ±48% → ≈52%. */
 export function confidenceFromSpread(spreadPercent: number): number {
   return clamp01(1 - spreadPercent / ZERO_CONFIDENCE_SPREAD_PERCENT);
 }

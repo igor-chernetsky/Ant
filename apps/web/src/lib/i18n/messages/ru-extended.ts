@@ -1570,6 +1570,7 @@ export const ruExtended = {
     lineRemoved: "Строка удалена: {description}",
     undoRemove: "Вернуть",
     rangeCaption: "±{spread}% · {level}",
+    rangeSpread: "Диапазон ±{spread}%",
     confidenceExplanation: "{level} ({percent}%). Основано на описании и {answers} ответах. Добавьте фото или ответьте на вопросы ниже, чтобы сузить диапазон.",
     confidenceChanged: "Уверенность: {from} → {to}",
     confidenceLevel_low: "Низкая",
