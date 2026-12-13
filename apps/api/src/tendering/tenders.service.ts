@@ -290,14 +290,20 @@ export class TendersService {
     return tender;
   }
 
-  private async assertProjectOwner(projectId: string, clientId: string) {
+  private async assertProjectOwner(
+    projectId: string,
+    clientId: string,
+    isAdmin = false,
+  ) {
     const project = await this.prisma.project.findUnique({
       where: { id: projectId },
     });
     if (!project) {
       throw new NotFoundException('Project not found');
     }
-    if (project.clientId !== clientId) {
+    // A platform admin may read another client's project; owner-only actions are
+    // still guarded by their own endpoints.
+    if (!isAdmin && project.clientId !== clientId) {
       throw new ForbiddenException('Access denied');
     }
     return project;
@@ -307,8 +313,10 @@ export class TendersService {
     clientId: string,
     projectId: string,
     locale: SupportedLocale = 'en',
+    options?: { isAdmin?: boolean },
   ): Promise<TenderResponse | null> {
-    const project = await this.assertProjectOwner(projectId, clientId);
+    const isAdmin = options?.isAdmin === true;
+    const project = await this.assertProjectOwner(projectId, clientId, isAdmin);
 
     const tender = await this.prisma.tender.findUnique({
       where: { projectId },
@@ -316,10 +324,12 @@ export class TendersService {
     });
 
     if (!tender) {
-      if (
+      // Only the owner triggers tender creation by opening the page; an admin is a
+      // read-only viewer and must not spawn a tender just by looking.
+      if (!isAdmin && (
         project.status === ProjectStatus.in_tender ||
         project.status === ProjectStatus.clarification
-      ) {
+      )) {
         return this.createTender(clientId, projectId);
       }
       return null;

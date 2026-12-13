@@ -14,6 +14,7 @@ import { PageShell } from '@/components/PageShell';
 import { SiteHeader } from '@/components/SiteHeader';
 import { useTranslation } from '@/components/LocaleProvider';
 import { useSession } from '@/components/SessionProvider';
+import { isAdminUser } from '@/lib/session';
 import { useAppFormatters } from '@/hooks/useAppFormatters';
 import { fetchProject, type Project } from '@/lib/projects';
 import {
@@ -146,6 +147,10 @@ export default function ProjectBidsPage() {
   const ballparkMid = project?.estimate?.totals.midAmount ?? null;
   const projectHref = `/projects/${projectId}`;
   const tenderAwarded = tender?.status === 'awarded';
+  /** A platform admin sees every bid, but none of the client's actions. */
+  const isAdminViewer = Boolean(
+    me && project && isAdminUser(me) && project.clientId !== me.id,
+  );
   /** The API accepts invites only while the tender is open or in clarification. */
   const tenderCanInvite =
     tender?.status === 'open' || tender?.status === 'draft';
@@ -298,7 +303,7 @@ export default function ProjectBidsPage() {
                 </section>
               ) : (
                 <>
-                  {comparableBids.length >= 2 && (
+                  {!isAdminViewer && comparableBids.length >= 2 && (
                     <>
                       <BidAnalysisPanel
                         projectId={projectId}
@@ -338,7 +343,9 @@ export default function ProjectBidsPage() {
                               currentUserId={me.id}
                               projectId={projectId}
                               isDesign={project?.projectType === 'design'}
-                              onSelect={handleSelectBid}
+                              onSelect={
+                                isAdminViewer ? undefined : handleSelectBid
+                              }
                               defaultExpanded={
                                 tenderAwarded
                                   ? bid.status === 'selected'
@@ -346,28 +353,34 @@ export default function ProjectBidsPage() {
                                     ? bid.id === recommendedBidId
                                     : true
                               }
-                              clientCounterOffer={{
-                                projectId,
-                                tenderOpen:
-                                  tender.status === 'open' ||
-                                  tender.status === 'closed',
-                                projectTitle: project?.title,
-                                projectDistrict: project?.district,
-                                projectDescription:
-                                  project?.description ?? undefined,
-                                projectScopeSummary: project?.scopeSummary,
-                                projectContractTerms:
-                                  tender.projectContractTerms,
-                                defaultCostBreakdown:
-                                  tender.defaultCostBreakdown,
-                                onBidUpdated: handleBidUpdated,
-                              }}
+                              clientCounterOffer={
+                                isAdminViewer
+                                  ? undefined
+                                  : {
+                                      projectId,
+                                      tenderOpen:
+                                        tender.status === 'open' ||
+                                        tender.status === 'closed',
+                                      projectTitle: project?.title,
+                                      projectDistrict: project?.district,
+                                      projectDescription:
+                                        project?.description ?? undefined,
+                                      projectScopeSummary:
+                                        project?.scopeSummary,
+                                      projectContractTerms:
+                                        tender.projectContractTerms,
+                                      defaultCostBreakdown:
+                                        tender.defaultCostBreakdown,
+                                      onBidUpdated: handleBidUpdated,
+                                    }
+                              }
                               clarificationMode={project?.clarificationMode}
                               onContractSigned={() => void loadData()}
                             />
                           ))}
                         </ul>
                           {project?.projectType === 'design' &&
+                            !isAdminViewer &&
                             !tenderAwarded &&
                             tenderCanInvite && (
                               <div className="tender-actions-block">
@@ -395,29 +408,32 @@ export default function ProjectBidsPage() {
                                 : 'bidsPage.noApplications',
                             )}
                           </p>
-                          <ContractorCoverageNotice
-                            projectId={projectId}
-                            enabled
-                            tagKey={(project?.tags ?? [])
-                              .map((tag) => tag.slug)
-                              .join(',')}
-                            audience={
-                              project?.projectType === 'design'
-                                ? 'designer'
-                                : 'contractor'
-                            }
-                            alwaysSuggestInvite
-                            onInviteFromDirectory={
-                              tenderCanInvite
-                                ? () => setInviteModalOpen(true)
-                                : undefined
-                            }
-                          />
+                          {!isAdminViewer && (
+                            <ContractorCoverageNotice
+                              projectId={projectId}
+                              enabled
+                              tagKey={(project?.tags ?? [])
+                                .map((tag) => tag.slug)
+                                .join(',')}
+                              audience={
+                                project?.projectType === 'design'
+                                  ? 'designer'
+                                  : 'contractor'
+                              }
+                              alwaysSuggestInvite
+                              onInviteFromDirectory={
+                                tenderCanInvite
+                                  ? () => setInviteModalOpen(true)
+                                  : undefined
+                              }
+                            />
+                          )}
                         </div>
                       )}
                     </section>
 
-                    {project.clarificationMode === 'structured_qa' && (
+                    {!isAdminViewer &&
+                      project.clarificationMode === 'structured_qa' && (
                       <section className="card project-bids-clarifications-card">
                         <ClientClarificationQuestionsPanel
                           projectId={projectId}

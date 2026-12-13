@@ -49,10 +49,12 @@ export class ProjectTenderController {
   ) {
     const user = await this.resolveUser(req);
     const locale = resolveLocaleFromRequest(req, user.preferredLocale);
+    const isAdmin = hasRole(req.user, 'admin');
     const tender = await this.tendersService.getForProject(
       user.id,
       projectId,
       locale,
+      { isAdmin },
     );
     return tender ?? { tender: null };
   }
