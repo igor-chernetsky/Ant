@@ -340,7 +340,9 @@ export default function ProjectBidsPage() {
                               tenderStatus={tender.status}
                               currency={tender.currency}
                               busy={busy}
-                              currentUserId={me.id}
+                              currentUserId={
+                                isAdminViewer ? undefined : me.id
+                              }
                               projectId={projectId}
                               isDesign={project?.projectType === 'design'}
                               onSelect={

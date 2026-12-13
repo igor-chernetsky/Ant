@@ -273,6 +273,11 @@ export function SiteHeader({
           href: '/admin/signature-requests',
           label: t('header.signatureRequests'),
         },
+        {
+          kind: 'link',
+          href: '/admin/messages',
+          label: t('header.messages'),
+        },
         { kind: 'link', href: '/admin/settings', label: t('header.settings') },
         { kind: 'link', href: '/admin/ads', label: t('header.ads') },
       ]

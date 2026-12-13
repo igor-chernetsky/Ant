@@ -22,6 +22,7 @@ export const th: Messages = {
     admin: 'ผู้ดูแล',
     contractors: 'ผู้รับเหมา',
     supplyRegistry: 'ทะเบียน',
+    messages: "ข้อความ",
     signatureRequests: 'คำขอลงนาม',
     settings: 'การตั้งค่า',
     ads: 'โฆษณา',

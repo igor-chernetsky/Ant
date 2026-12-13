@@ -21,6 +21,7 @@ export const en = {
     admin: 'Admin',
     contractors: 'Contractors',
     supplyRegistry: 'Supply registry',
+    messages: "Messages",
     signatureRequests: 'Signature requests',
     settings: 'Settings',
     ads: 'Ads',

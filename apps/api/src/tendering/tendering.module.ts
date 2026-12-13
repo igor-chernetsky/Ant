@@ -33,6 +33,7 @@ import { PublicContractorsController } from './public-contractors.controller';
 import { ProjectContractAddendaController } from './project-contract-addenda.controller';
 import { SignatureRequestsService } from './signature-requests.service';
 import { AdminSignatureRequestsController } from './admin-signature-requests.controller';
+import { AdminBidMessagesController } from './admin-bid-messages.controller';
 
 @Module({
   imports: [
@@ -55,6 +56,7 @@ import { AdminSignatureRequestsController } from './admin-signature-requests.con
     ContractorPortfolioController,
     PublicContractorsController,
     AdminSignatureRequestsController,
+    AdminBidMessagesController,
   ],
   providers: [
     TendersService,

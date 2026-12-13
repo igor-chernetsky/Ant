@@ -22,6 +22,7 @@ export const ru: Messages = {
     admin: 'Админ',
     contractors: 'Подрядчики',
     supplyRegistry: 'Реестр',
+    messages: "Переписки",
     signatureRequests: 'Запросы на подпись',
     settings: 'Настройки',
     ads: 'Реклама',

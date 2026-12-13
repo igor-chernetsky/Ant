@@ -186,4 +186,118 @@ export class BidMessagesService {
 
     return this.mapMessage(message);
   }
+
+  /**
+   * Admin read-only listing: every bid that has at least one message, most recent
+   * conversation first. The admin can read the thread, not write to it.
+   */
+  async listConversationsForAdmin() {
+    const bids = await this.prisma.bid.findMany({
+      where: { messages: { some: {} } },
+      include: {
+        contractor: { select: { id: true, companyName: true } },
+        tender: {
+          include: {
+            project: {
+              select: {
+                id: true,
+                title: true,
+                clientId: true,
+                client: { select: { email: true, displayName: true } },
+              },
+            },
+          },
+        },
+        messages: { orderBy: { createdAt: 'desc' }, take: 1 },
+        _count: { select: { messages: true } },
+      },
+    });
+
+    const conversations = bids.map((bid) => {
+      const project = bid.tender.project;
+      const last = bid.messages[0] ?? null;
+      return {
+        bidId: bid.id,
+        projectId: project.id,
+        projectTitle: project.title,
+        contractorId: bid.contractor.id,
+        contractorName: bid.contractor.companyName?.trim() || null,
+        clientId: project.clientId,
+        clientName: project.client?.displayName?.trim() || null,
+        clientEmail: project.client?.email ?? null,
+        tenderStatus: bid.tender.status,
+        bidStatus: bid.status,
+        messageCount: bid._count.messages,
+        lastMessageAt: last ? last.createdAt.toISOString() : null,
+        lastMessagePreview: last ? last.body.slice(0, 160) : null,
+      };
+    });
+
+    return conversations.sort((a, b) =>
+      (b.lastMessageAt ?? '').localeCompare(a.lastMessageAt ?? ''),
+    );
+  }
+
+  /** Admin read-only thread for one bid, with author names and roles. */
+  async listMessagesForAdmin(bidId: string) {
+    const bid = await this.prisma.bid.findUnique({
+      where: { id: bidId },
+      include: {
+        contractor: {
+          select: { id: true, companyName: true, userId: true },
+        },
+        tender: {
+          include: {
+            project: {
+              select: {
+                id: true,
+                title: true,
+                clientId: true,
+                client: { select: { email: true, displayName: true } },
+              },
+            },
+          },
+        },
+      },
+    });
+    if (!bid) {
+      throw new NotFoundException('Bid not found');
+    }
+
+    const messages = await this.prisma.bidMessage.findMany({
+      where: { bidId },
+      orderBy: { createdAt: 'asc' },
+      include: {
+        author: { select: { id: true, displayName: true, email: true } },
+      },
+    });
+
+    const project = bid.tender.project;
+    const contractorUserId = bid.contractor.userId;
+    const clientId = project.clientId;
+
+    return {
+      bidId: bid.id,
+      projectId: project.id,
+      projectTitle: project.title,
+      contractorId: bid.contractor.id,
+      contractorName: bid.contractor.companyName?.trim() || null,
+      clientName: project.client?.displayName?.trim() || null,
+      clientEmail: project.client?.email ?? null,
+      messages: messages.map((message) => ({
+        id: message.id,
+        authorId: message.authorId,
+        authorName:
+          message.author.displayName?.trim() || message.author.email || null,
+        authorRole:
+          message.authorId === clientId
+            ? 'client'
+            : message.authorId === contractorUserId
+              ? 'contractor'
+              : 'other',
+        body: message.body,
+        createdAt: message.createdAt.toISOString(),
+      })),
+    };
+  }
 }
