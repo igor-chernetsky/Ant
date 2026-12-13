@@ -7,6 +7,10 @@ import {
   persistAndApplyAuthCookies,
   refreshAccessTokenAfterUnauthorized,
 } from '@/lib/auth-tokens';
+import {
+  clearAcquisitionCookie,
+  readPendingAcquisition,
+} from '@/lib/acquisition';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,6 +22,36 @@ async function fetchProfile(accessToken: string): Promise<Response> {
     },
     cache: 'no-store',
   });
+}
+
+/** Persist a pending "how did you hear about us" answer once the user is known. */
+async function flushPendingAcquisition(accessToken: string): Promise<void> {
+  const pending = await readPendingAcquisition();
+  if (!pending) {
+    return;
+  }
+  try {
+    const response = await fetch(
+      `${getBackendApiUrl()}/v1/me/acquisition-source`,
+      {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          source: pending.source,
+          detail: pending.detail || undefined,
+        }),
+        cache: 'no-store',
+      },
+    );
+    if (response.ok) {
+      await clearAcquisitionCookie();
+    }
+  } catch (error) {
+    console.error('[auth/me] failed to flush acquisition source:', error);
+  }
 }
 
 export async function GET() {
@@ -86,6 +120,9 @@ export async function GET() {
   }
 
   const profile = await backendResponse.json();
+  await flushPendingAcquisition(
+    refreshed?.access_token ?? auth.accessToken,
+  );
   const response = NextResponse.json(profile);
   if (refreshed) {
     await persistAndApplyAuthCookies(refreshed, response);

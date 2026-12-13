@@ -279,6 +279,8 @@ export async function signupWithPassword(input: {
   password: string;
   displayName?: string;
   roles: string[];
+  acquisitionSource?: string;
+  acquisitionSourceDetail?: string;
 }): Promise<SignupResult> {
   const response = await fetch('/api/auth/signup', {
     method: 'POST',

@@ -18220,3 +18220,66 @@ textarea[data-invalid='true']:focus {
     grid-template-columns: 1fr;
   }
 }
+
+/* Signup: how did you hear about us */
+.auth-acquisition {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.75rem 0 0.25rem;
+}
+
+.auth-acquisition-label {
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.auth-acquisition select,
+.auth-acquisition input {
+  width: 100%;
+}
+
+/* Admin settings: acquisition chart */
+.admin-acquisition-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.admin-acquisition-row {
+  display: grid;
+  grid-template-columns: 120px 1fr 90px;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.admin-acquisition-label {
+  font-size: 0.85rem;
+}
+
+.admin-acquisition-track {
+  height: 12px;
+  background: var(--steel-100);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.admin-acquisition-bar {
+  height: 100%;
+  background: #2563eb;
+  border-radius: 999px;
+  min-width: 2px;
+}
+
+.admin-acquisition-value {
+  font-size: 0.8rem;
+  color: var(--muted);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.admin-acquisition-answered {
+  margin: 0.75rem 0 0;
+  font-size: 0.8rem;
+}

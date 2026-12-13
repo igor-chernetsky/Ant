@@ -11,6 +11,11 @@ import { extractKeycloakSub, JwtPayload } from '../auth/jwt-payload';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupplyDirectoryService } from '../supply-directory/supply-directory.service';
 import {
+  ACQUISITION_SOURCES,
+  isAcquisitionSource,
+  type AcquisitionSource,
+} from './acquisition.types';
+import {
   DEFAULT_LOCALE,
   isSupportedLocale,
   type SupportedLocale,
@@ -273,5 +278,66 @@ export class UsersService {
         ? user.preferredLocale
         : DEFAULT_LOCALE,
     };
+  }
+
+  /**
+   * "How did you hear about us?" — set once at signup. "other" requires free text;
+   * any other source clears a stray detail value.
+   */
+  async setAcquisitionSource(
+    userId: string,
+    input: { source: AcquisitionSource; detail?: string },
+  ): Promise<{ acquisitionSource: string; acquisitionSourceDetail: string | null }> {
+    if (!isAcquisitionSource(input.source)) {
+      throw new BadRequestException('Unknown acquisition source');
+    }
+
+    const detail = input.detail?.trim() || null;
+    if (input.source === 'other' && !detail) {
+      throw new BadRequestException('Please describe how you heard about us');
+    }
+
+    const user = await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        acquisitionSource: input.source,
+        acquisitionSourceDetail: input.source === 'other' ? detail : null,
+      },
+      select: { acquisitionSource: true, acquisitionSourceDetail: true },
+    });
+
+    return {
+      acquisitionSource: user.acquisitionSource ?? input.source,
+      acquisitionSourceDetail: user.acquisitionSourceDetail ?? null,
+    };
+  }
+
+  /** Admin chart: how many registered users picked each channel. */
+  async acquisitionStats(): Promise<{
+    total: number;
+    answered: number;
+    counts: Record<AcquisitionSource, number>;
+  }> {
+    const grouped = await this.prisma.user.groupBy({
+      by: ['acquisitionSource'],
+      where: { acquisitionSource: { not: null } },
+      _count: { _all: true },
+    });
+
+    const counts = Object.fromEntries(
+      ACQUISITION_SOURCES.map((source) => [source, 0]),
+    ) as Record<AcquisitionSource, number>;
+
+    let answered = 0;
+    for (const row of grouped) {
+      if (row.acquisitionSource && isAcquisitionSource(row.acquisitionSource)) {
+        counts[row.acquisitionSource] = row._count._all;
+        answered += row._count._all;
+      }
+    }
+
+    const total = await this.prisma.user.count();
+
+    return { total, answered, counts };
   }
 }

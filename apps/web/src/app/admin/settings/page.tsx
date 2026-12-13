@@ -12,10 +12,12 @@ import {
   BROADCAST_MAX_ATTACHMENTS,
   BROADCAST_MAX_ATTACHMENT_BYTES,
   encodeBroadcastAttachment,
+  fetchAdminAcquisitionStats,
   fetchAdminPlatformSettings,
   sendAdminBroadcast,
   updateAdminPlatformSettings,
   validateBroadcastAttachmentFile,
+  type AcquisitionStats,
   type BroadcastAttachmentDraft,
 } from '@/lib/admin-settings';
 import { formatFileSize } from '@/lib/documents';
@@ -49,6 +51,8 @@ export default function AdminSettingsPage() {
     BroadcastAttachmentDraft[]
   >([]);
   const [broadcastResetKey, setBroadcastResetKey] = useState(0);
+  const [acquisitionStats, setAcquisitionStats] =
+    useState<AcquisitionStats | null>(null);
 
   const broadcastAttachmentTotalBytes = broadcastAttachments.reduce(
     (sum, item) => sum + item.file.size,
@@ -58,6 +62,14 @@ export default function AdminSettingsPage() {
   const dismissBroadcastFlash = useCallback(() => {
     setBroadcastFlash(null);
   }, []);
+
+  const ACQUISITION_ROWS = [
+    { key: 'facebook', label: t('admin.acquisitionFacebook') },
+    { key: 'instagram', label: t('admin.acquisitionInstagram') },
+    { key: 'google', label: t('admin.acquisitionGoogle') },
+    { key: 'referral', label: t('admin.acquisitionReferral') },
+    { key: 'other', label: t('admin.acquisitionOther') },
+  ] as const;
 
   const loadSettings = useCallback(async () => {
     const settings = await fetchAdminPlatformSettings();
@@ -75,6 +87,11 @@ export default function AdminSettingsPage() {
           err instanceof Error ? err.message : t('admin.settingsLoadFailed'),
         );
       });
+      void fetchAdminAcquisitionStats()
+        .then(setAcquisitionStats)
+        .catch(() => {
+          /* non-fatal: the chart simply stays hidden */
+        });
     }
   }, [sessionReady, me, loadSettings, t]);
 
@@ -484,6 +501,46 @@ export default function AdminSettingsPage() {
                   </button>
                 </div>
               </form>
+            </section>
+
+            <section className="card admin-settings-panel admin-acquisition-panel">
+              <h2 className="section-title">{t('admin.acquisitionTitle')}</h2>
+              <p className="muted doc-hint">{t('admin.acquisitionHelp')}</p>
+              {acquisitionStats ? (
+                <>
+                  <ul className="admin-acquisition-list">
+                    {ACQUISITION_ROWS.map(({ key, label }) => {
+                      const count = acquisitionStats.counts[key];
+                      const pct =
+                        acquisitionStats.answered > 0
+                          ? Math.round((count / acquisitionStats.answered) * 100)
+                          : 0;
+                      return (
+                        <li key={key} className="admin-acquisition-row">
+                          <span className="admin-acquisition-label">{label}</span>
+                          <div className="admin-acquisition-track">
+                            <div
+                              className="admin-acquisition-bar"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                          <span className="admin-acquisition-value">
+                            {count} · {pct}%
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <p className="muted admin-acquisition-answered">
+                    {t('admin.acquisitionAnswered', {
+                      answered: String(acquisitionStats.answered),
+                      total: String(acquisitionStats.total),
+                    })}
+                  </p>
+                </>
+              ) : (
+                <p className="muted">{t('common.loading')}</p>
+              )}
             </section>
           </div>
         )}

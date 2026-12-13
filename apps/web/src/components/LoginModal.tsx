@@ -203,6 +203,8 @@ export function LoginModal({
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [displayName, setDisplayName] = useState('');
   const [roles, setRoles] = useState<string[]>(initialRoles ?? ['client']);
+  const [acquisitionSource, setAcquisitionSource] = useState<string>('');
+  const [acquisitionDetail, setAcquisitionDetail] = useState('');
   const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
   const [acceptedClientAgreement, setAcceptedClientAgreement] = useState(false);
   const [acceptedContractorAgreement, setAcceptedContractorAgreement] =
@@ -438,6 +440,8 @@ export function LoginModal({
         setPassword('');
         setDisplayName('');
         setRoles(['client']);
+        setAcquisitionSource('');
+        setAcquisitionDetail('');
         setAcceptedPrivacy(false);
         setAcceptedClientAgreement(false);
         setAcceptedContractorAgreement(false);
@@ -453,6 +457,8 @@ export function LoginModal({
           password,
           displayName: displayName.trim() || undefined,
           roles,
+          acquisitionSource: acquisitionSource || undefined,
+          acquisitionSourceDetail: acquisitionDetail.trim() || undefined,
         });
         trackEvent(AnalyticsEvents.signUp, {
           method: 'password',
@@ -813,6 +819,34 @@ export function LoginModal({
           )}
 
           {mode === 'signup' && (
+            <>
+            <div className="auth-acquisition">
+              <span className="auth-acquisition-label">
+                {t('auth.acquisitionLegend')}{' '}
+                <span className="muted">{t('auth.acquisitionOptional')}</span>
+              </span>
+              <select
+                value={acquisitionSource}
+                onChange={(event) => setAcquisitionSource(event.target.value)}
+                disabled={submitting}
+              >
+                <option value="">{t('auth.acquisitionNone')}</option>
+                <option value="facebook">{t('auth.acquisitionFacebook')}</option>
+                <option value="instagram">{t('auth.acquisitionInstagram')}</option>
+                <option value="google">{t('auth.acquisitionGoogle')}</option>
+                <option value="referral">{t('auth.acquisitionReferral')}</option>
+                <option value="other">{t('auth.acquisitionOther')}</option>
+              </select>
+              {acquisitionSource === 'other' && (
+                <input
+                  type="text"
+                  value={acquisitionDetail}
+                  onChange={(event) => setAcquisitionDetail(event.target.value)}
+                  placeholder={t('auth.acquisitionOtherPlaceholder')}
+                  disabled={submitting}
+                />
+              )}
+            </div>
             <div className="auth-legal-consents">
               <label className="checkbox-label auth-legal-consent">
                 <input
@@ -883,6 +917,7 @@ export function LoginModal({
                 </label>
               )}
             </div>
+            </>
           )}
 
           {mode !== 'verify' && error && (

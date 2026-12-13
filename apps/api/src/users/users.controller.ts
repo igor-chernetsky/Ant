@@ -19,6 +19,7 @@ import {
   MarkInAppNotificationsReadDto,
   UpdateNotificationPreferencesDto,
 } from '../notifications/notification.types';
+import { SetAcquisitionSourceDto } from './acquisition.types';
 import { UpdateLocaleDto } from './locale.types';
 import { UsersService } from './users.service';
 
@@ -112,5 +113,19 @@ export class UsersController {
   ) {
     const user = await this.usersService.findOrCreateFromJwt(req.user);
     return this.usersService.updatePreferredLocale(user.id, body.locale);
+  }
+
+  /** Set once at signup ("how did you hear about us"). */
+  @Patch('me/acquisition-source')
+  @UseGuards(JwtAuthGuard)
+  async setAcquisitionSource(
+    @Req() req: Request & { user: JwtPayload },
+    @Body() body: SetAcquisitionSourceDto,
+  ) {
+    const user = await this.usersService.findOrCreateFromJwt(req.user);
+    return this.usersService.setAcquisitionSource(user.id, {
+      source: body.source,
+      detail: body.detail,
+    });
   }
 }

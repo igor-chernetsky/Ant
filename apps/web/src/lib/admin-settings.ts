@@ -148,3 +148,20 @@ export async function sendAdminBroadcast(
   }
   return response.json() as Promise<SendAdminBroadcastResult>;
 }
+
+export interface AcquisitionStats {
+  total: number;
+  answered: number;
+  counts: Record<
+    'facebook' | 'instagram' | 'google' | 'referral' | 'other',
+    number
+  >;
+}
+
+export async function fetchAdminAcquisitionStats(): Promise<AcquisitionStats> {
+  const response = await fetchWithAuth('/api/admin/acquisition-stats');
+  if (!response.ok) {
+    throw new Error('Failed to load acquisition stats');
+  }
+  return response.json() as Promise<AcquisitionStats>;
+}

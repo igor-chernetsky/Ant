@@ -5,6 +5,11 @@ import {
   persistAndApplyAuthCookies,
 } from '@/lib/auth-tokens';
 import { tagGuestProjectsWithEmail } from '@/lib/guest-project';
+import {
+  isAcquisitionSource,
+  setAcquisitionCookie,
+  type AcquisitionSource,
+} from '@/lib/acquisition';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,6 +18,8 @@ interface SignupBody {
   password?: string;
   displayName?: string;
   roles?: string[];
+  acquisitionSource?: string;
+  acquisitionSourceDetail?: string;
 }
 
 export async function POST(request: Request) {
@@ -27,6 +34,12 @@ export async function POST(request: Request) {
   const password = body.password;
   const displayName = body.displayName?.trim();
   const roles = Array.isArray(body.roles) ? body.roles : ['client'];
+  const acquisitionSource: AcquisitionSource | null = isAcquisitionSource(
+    body.acquisitionSource,
+  )
+    ? body.acquisitionSource
+    : null;
+  const acquisitionDetail = body.acquisitionSourceDetail?.trim() || undefined;
 
   if (!email || !password) {
     return NextResponse.json(
@@ -63,6 +76,9 @@ export async function POST(request: Request) {
   }
 
   if (created.verifyEmail) {
+    if (acquisitionSource) {
+      await setAcquisitionCookie(acquisitionSource, acquisitionDetail);
+    }
     return NextResponse.json(
       {
         ok: true,
@@ -77,6 +93,9 @@ export async function POST(request: Request) {
 
   const result = await exchangePasswordCredentials(email, password);
   if (!result.ok) {
+    if (acquisitionSource) {
+      await setAcquisitionCookie(acquisitionSource, acquisitionDetail);
+    }
     console.error(
       '[auth/signup] User created but token exchange failed:',
       result.error,
@@ -94,6 +113,10 @@ export async function POST(request: Request) {
       },
       { status: 201 },
     );
+  }
+
+  if (acquisitionSource) {
+    await setAcquisitionCookie(acquisitionSource, acquisitionDetail);
   }
 
   const response = NextResponse.json(
