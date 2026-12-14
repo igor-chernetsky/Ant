@@ -202,6 +202,7 @@ export const en = {
     acquisitionInstagram: 'Instagram',
     acquisitionGoogle: 'Google',
     acquisitionReferral: 'Recommendation',
+    acquisitionOutreach: 'BuilTHAI outreach',
     acquisitionOther: 'Other',
     acquisitionOtherPlaceholder: 'Tell us how you found us',
     signingIn: 'Signing in…',

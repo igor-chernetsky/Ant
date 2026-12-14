@@ -590,6 +590,7 @@ export const ruExtended = {
     acquisitionInstagram: "Instagram",
     acquisitionGoogle: "Google",
     acquisitionReferral: "Рекомендация",
+    acquisitionOutreach: "Приглашение от BuilTHAI",
     acquisitionOther: "Другое",
     acquisitionAnswered: "Ответили {answered} из {total} пользователей",
     messagesNoMessages: "В переписке нет сообщений.",

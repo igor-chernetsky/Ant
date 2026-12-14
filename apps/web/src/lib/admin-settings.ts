@@ -153,7 +153,7 @@ export interface AcquisitionStats {
   total: number;
   answered: number;
   counts: Record<
-    'facebook' | 'instagram' | 'google' | 'referral' | 'other',
+    'facebook' | 'instagram' | 'google' | 'referral' | 'outreach' | 'other',
     number
   >;
 }

@@ -588,6 +588,7 @@ export const enExtended = {
     acquisitionInstagram: "Instagram",
     acquisitionGoogle: "Google",
     acquisitionReferral: "Recommendation",
+    acquisitionOutreach: "BuilTHAI outreach",
     acquisitionOther: "Other",
     acquisitionAnswered: "{answered} of {total} users answered",
     messagesNoMessages: "No messages in this conversation.",

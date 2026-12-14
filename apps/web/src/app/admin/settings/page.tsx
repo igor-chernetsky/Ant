@@ -68,6 +68,7 @@ export default function AdminSettingsPage() {
     { key: 'instagram', label: t('admin.acquisitionInstagram') },
     { key: 'google', label: t('admin.acquisitionGoogle') },
     { key: 'referral', label: t('admin.acquisitionReferral') },
+    { key: 'outreach', label: t('admin.acquisitionOutreach') },
     { key: 'other', label: t('admin.acquisitionOther') },
   ] as const;
 

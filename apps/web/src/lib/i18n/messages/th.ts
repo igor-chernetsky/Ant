@@ -203,6 +203,7 @@ export const th: Messages = {
     acquisitionInstagram: 'Instagram',
     acquisitionGoogle: 'Google',
     acquisitionReferral: 'จากคำแนะนำ',
+    acquisitionOutreach: 'การติดต่อจาก BuilTHAI',
     acquisitionOther: 'อื่น ๆ',
     acquisitionOtherPlaceholder: 'บอกเราว่าคุณรู้จักเราจากที่ไหน',
     signingIn: 'กำลังเข้าสู่ระบบ…',

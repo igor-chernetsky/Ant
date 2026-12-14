@@ -835,6 +835,7 @@ export function LoginModal({
                 <option value="instagram">{t('auth.acquisitionInstagram')}</option>
                 <option value="google">{t('auth.acquisitionGoogle')}</option>
                 <option value="referral">{t('auth.acquisitionReferral')}</option>
+                <option value="outreach">{t('auth.acquisitionOutreach')}</option>
                 <option value="other">{t('auth.acquisitionOther')}</option>
               </select>
               {acquisitionSource === 'other' && (

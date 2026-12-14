@@ -16,6 +16,7 @@ export const ACQUISITION_SOURCES = [
   'instagram',
   'google',
   'referral',
+  'outreach',
   'other',
 ] as const;
 

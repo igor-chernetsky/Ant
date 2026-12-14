@@ -587,6 +587,7 @@ export const thExtended = {
     acquisitionInstagram: "Instagram",
     acquisitionGoogle: "Google",
     acquisitionReferral: "คำแนะนำ",
+    acquisitionOutreach: "การติดต่อจาก BuilTHAI",
     acquisitionOther: "อื่น ๆ",
     acquisitionAnswered: "ตอบแล้ว {answered} จาก {total} คน",
     messagesNoMessages: "ไม่มีการสนทนาในหน้านี้",

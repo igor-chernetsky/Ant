@@ -205,6 +205,7 @@ export const ru: Messages = {
     acquisitionInstagram: 'Instagram',
     acquisitionGoogle: 'Google',
     acquisitionReferral: 'По рекомендации',
+    acquisitionOutreach: 'Приглашение от BuilTHAI',
     acquisitionOther: 'Другое',
     acquisitionOtherPlaceholder: 'Расскажите, как вы о нас узнали',
     signingIn: 'Вход…',
