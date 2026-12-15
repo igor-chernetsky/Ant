@@ -125,10 +125,17 @@ export const TH_REGIONAL_CATALOG: RegionalCatalogItem[] = [
   {
     trade: 'fire-suppression',
     label:
-      'Fire protection / sprinkler system (warehouse & production scale)',
+      'Fire suppression / sprinkler system (warehouse & production scale)',
     unit: 'lump',
     priceMinThb: 180000,
     priceMaxThb: 650000,
+  },
+  {
+    trade: 'fire-detection',
+    label: 'Fire detection / alarm (smoke detectors, panel, extinguishers)',
+    unit: 'lump',
+    priceMinThb: 8000,
+    priceMaxThb: 45000,
   },
   {
     trade: 'piling',

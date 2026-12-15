@@ -50,7 +50,7 @@ export function suggestTagSlugsFromText(text: string): string[] {
     ],
     [/\bhvac|\bair cond|\bac\b|\bкондиц|\bventil|\bвентиляц/, 'hvac'],
     [
-      /\bfire[-\s]?protect|\bfire[-\s]?suppress|\bsprinkler|\bfire[-\s]?extinguish|\bпожар(отушен|ной\s*безопас|озащит)|автоматическ\w*\s*пожар|ระบบดับเพลิง|ระบบป้องกันอัคคีภัย/,
+      /\bfire[-\s]?(suppress|extinguish)|\bsprinkler|\bstandpipe|\bfire[-\s]?pump|\bспринклер|\bпожаротушен|\bсистем\w*\s*пожаротушен|ระบบดับเพลิง|เครื่องสูบน้ำดับเพลิง/,
       'fire-suppression',
     ],
     [/\bpaint|\bпокраск|\bмаляр/, 'painting'],
@@ -227,6 +227,6 @@ export const TAG_NO_HALLUCINATION_RULES = `Tag and description honesty rules:
 - Tag "design" is appropriate when the client says the contractor prepares working/shop drawings, but that must be ADDITIVE — still keep construction trades.
 - For swimming-pool construction, tagSlugs MUST include structural, plumbing, electrical, and tiling (plus design only if drawings are in contractor scope). Do not leave only demolition and/or design.
 - Do not treat pool excavation / earthworks as demolition unless real strip-out or demolition is stated. Prefer tag "earthwork" for excavation/earthworks.
-- When the client requests fire protection / suppression / sprinklers / fire extinguishing, include tag "fire-suppression" (label: Fire protection).
+- Include tag "fire-suppression" only for a real suppression system (sprinklers, fire extinguishing, standpipe, fire pump). A generic mention of fire safety / fire protection / smoke detectors / fire alarm does NOT add this tag.
 - Use catalog trade tags only (including piling, earthwork, low-voltage, built-in-furniture, plastering, ceilings when in scope). Prefer omitting a speculative tag over guessing.
 - When revising tags after clarifications, keep still-relevant craft trades; do not replace the whole list with only the newest answer topic (e.g. drawings).`;

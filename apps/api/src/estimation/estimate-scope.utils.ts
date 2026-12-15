@@ -45,8 +45,24 @@ const CORE_SCOPE_TRADES = new Set([
   'generator',
 ]);
 
-export const FIRE_SUPPRESSION_PATTERN =
-  /\b(fire[-\s]?protect|fire[-\s]?suppress|fire[-\s]?extinguish|sprinkler|пожар(отушен|ной\s*безопас|озащит)|автоматическ\w*\s*пожар|ระบบดับเพลิง|ระบบป้องกันอัคคีภัย)\b/i;
+/**
+ * A real suppression system (sprinklers, extinguishing, standpipe, fire pump) —
+ * priced at the warehouse/production scale. A generic "fire protection" must NOT
+ * land here (see FIRE_DETECTION_PATTERN).
+ */
+export const FIRE_SUPPRESSION_PATTERN = new RegExp(
+  '(?:fire[\\s-]?(?:suppress[\\p{L}\\p{M}]*|extinguish[\\p{L}\\p{M}]*)|sprinkler[\\p{L}\\p{M}]*|standpipe[\\p{L}\\p{M}]*|fire[\\s-]?pump[\\p{L}\\p{M}]*|спринклер[\\p{L}\\p{M}]*|пожаротушен[\\p{L}\\p{M}]*|систем[\\p{L}\\p{M}]*\\s+пожаротушен[\\p{L}\\p{M}]*|ระบบดับเพลิง[\\p{L}\\p{M}]*|เครื่องสูบน้ำดับเพลิง[\\p{L}\\p{M}]*)',
+  'iu',
+);
+
+/**
+ * Fire alarm / smoke detectors / generic "fire protection" or "fire safety" —
+ * the cheap, residential/commercial detection tier, not a sprinkler system.
+ */
+export const FIRE_DETECTION_PATTERN = new RegExp(
+  '(?:fire[\\s-]?(?:alarm[\\p{L}\\p{M}]*|detect[\\p{L}\\p{M}]*|protect[\\p{L}\\p{M}]*|safety[\\p{L}\\p{M}]*)|smoke[\\s-]?detect[\\p{L}\\p{M}]*|пожарн[\\p{L}\\p{M}]*\\s*(?:сигнализ[\\p{L}\\p{M}]*|безопаснос[\\p{L}\\p{M}]*)|пожарозащит[\\p{L}\\p{M}]*|дымов[\\p{L}\\p{M}]*\\s*извещ[\\p{L}\\p{M}]*|ระบบป้องกันอัคคีภัย[\\p{L}\\p{M}]*|แจ้งเตือนอัคคีภัย[\\p{L}\\p{M}]*)',
+  'iu',
+);
 
 export const INDUSTRIAL_VENTILATION_PATTERN =
   /\b(supply[\s\-/]*exhaust|приточн\w*\s*-?\s*вытяж|приточно-вытяж|industrial\s*ventil|warehouse\s*ventil|вентиляц(ия|ии|ионн)|exhaust\s*ventil|механическ\w*\s*вентиляц)\b/i;
@@ -392,12 +408,14 @@ const REQUESTED_OTHER_SYSTEMS: Array<{
   id: string;
   pattern: RegExp;
   description: string;
+  /** Catalog trade to price the line under; defaults to `other`. */
+  trade?: string;
 }> = [
   {
     id: 'fire-alarm',
-    pattern:
-      /\b(fire\s*alarm|пожар\w*\s*сигнализ|smoke\s*detect|дымов\w*\s*извещ)\b/i,
-    description: 'Fire alarm / detection system',
+    pattern: FIRE_DETECTION_PATTERN,
+    description: 'Fire detection / alarm system',
+    trade: 'fire-detection',
   },
 ];
 
@@ -495,7 +513,7 @@ export function buildEstimateScopeRules(
       'Quality upgrades mentioned in description, intake answers, or amendments (chlorine-free / UV / ozone / salt treatment; specialty / underwater / designer lights) MUST increase unit prices and/or add dedicated lines. Changing only the line description without changing amounts is incorrect.',
       'Civil / landscaping additions (paths, umbrella footings, concrete pads) and MEP quality upgrades must BOTH move totals — never ignore MEP notes while pricing concrete.',
       'Cover confirmed MEP (electrical, plumbing) whenever wiring, lighting, fixtures, water supply, sanitary, filtration, or utility connection works are in scope.',
-      'When the client (description, amendments, intake) requests a new system — fire protection/sprinklers, specialty MEP, or other named equipment — ADD a separate priced estimate line. Use trade fire-suppression for fire protection / extinguishing; use trade other for explicitly requested systems that are not a catalog trade. Never only mention them in description text.',
+      'When the client (description, amendments, intake) requests a new system — fire sprinklers/extinguishing, specialty MEP, or other named equipment — ADD a separate priced estimate line. Use trade fire-suppression only for sprinkler / extinguishing / suppression systems; use trade fire-detection for fire alarms, smoke detectors or generic "fire protection"; use trade other for explicitly requested systems that are not a catalog trade. Never only mention them in description text.',
       'Do not remap fire-suppression or other lines into finishing.',
       'Supply/exhaust or industrial/warehouse ventilation must be priced as HVAC per sqm (roughly 1,200–3,200 THB/sqm), not as a single residential AC unit (18–45k).',
       'Prefer a single consolidated electrical line for base wiring/board/lighting; avoid duplicate electrical rows that inflate totals.',
@@ -595,6 +613,10 @@ const TRADE_KEYWORD_MAP: Array<{ pattern: RegExp; trade: string }> = [
     pattern:
       /\b(foundation|footing|pile|structural|civil|строительн|конструкц|каркас|бетон|фундамент)\b/i,
     trade: 'structural',
+  },
+  {
+    pattern: FIRE_DETECTION_PATTERN,
+    trade: 'fire-detection',
   },
   {
     pattern: FIRE_SUPPRESSION_PATTERN,
@@ -1062,7 +1084,7 @@ export function ensureRequestedExtraLines(input: {
     if (next.some((line) => system.pattern.test(line.description))) {
       continue;
     }
-    const line = catalogLumpLine('other', system.description);
+    const line = catalogLumpLine(system.trade ?? 'other', system.description);
     if (line) {
       next.push(line);
     }
