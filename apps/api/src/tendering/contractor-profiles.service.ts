@@ -266,11 +266,13 @@ export class ContractorProfilesService {
     clientUserId: string,
     projectId: string,
     bidId: string,
+    options?: { isAdmin?: boolean },
   ): Promise<ClientContractorProfileView> {
     const { contractorId, profile } = await this.assertClientMayViewBidProfile(
       clientUserId,
       projectId,
       bidId,
+      options?.isAdmin === true,
     );
 
     const [portfolioRows, documents] = await Promise.all([
@@ -349,6 +351,7 @@ export class ContractorProfilesService {
     projectId: string,
     bidId: string,
     documentId: string,
+    options?: { isAdmin?: boolean },
   ): Promise<{
     downloadUrl: string;
     expiresInSeconds: number;
@@ -359,6 +362,7 @@ export class ContractorProfilesService {
       clientUserId,
       projectId,
       bidId,
+      options?.isAdmin === true,
     );
 
     const doc = await this.prisma.contractorVerificationDocument.findFirst({
@@ -385,6 +389,7 @@ export class ContractorProfilesService {
     clientUserId: string,
     projectId: string,
     bidId: string,
+    isAdmin = false,
   ): Promise<{ contractorId: string; profile: ContractorProfile }> {
     const project = await this.prisma.project.findUnique({
       where: { id: projectId },
@@ -393,7 +398,8 @@ export class ContractorProfilesService {
     if (!project) {
       throw new NotFoundException('Project not found');
     }
-    if (project.clientId !== clientUserId) {
+    // A platform admin reviewing proposals may read the bidder's profile too.
+    if (!isAdmin && project.clientId !== clientUserId) {
       throw new ForbiddenException('Access denied');
     }
 

@@ -115,11 +115,13 @@ export class ProjectReviewsService {
     clientUserId: string,
     projectId: string,
     bidId: string,
+    options?: { isAdmin?: boolean },
   ): Promise<BidContractorReviewsView> {
     const contractorId = await this.assertClientMayViewBidContractor(
       clientUserId,
       projectId,
       bidId,
+      options?.isAdmin === true,
     );
 
     const reviews = await this.prisma.contractorProjectReview.findMany({
@@ -222,6 +224,7 @@ export class ProjectReviewsService {
     bidId: string,
     reviewId: string,
     attachmentId: string,
+    options?: { isAdmin?: boolean },
   ): Promise<{
     downloadUrl: string;
     expiresInSeconds: number;
@@ -232,6 +235,7 @@ export class ProjectReviewsService {
       clientUserId,
       projectId,
       bidId,
+      options?.isAdmin === true,
     );
 
     const attachment = await this.prisma.projectReviewAttachment.findFirst({
@@ -560,6 +564,7 @@ export class ProjectReviewsService {
     clientUserId: string,
     projectId: string,
     bidId: string,
+    isAdmin = false,
   ): Promise<string> {
     const project = await this.prisma.project.findUnique({
       where: { id: projectId },
@@ -568,7 +573,8 @@ export class ProjectReviewsService {
     if (!project) {
       throw new NotFoundException('Project not found');
     }
-    if (project.clientId !== clientUserId) {
+    // A platform admin reviewing proposals may read the bidder's reviews too.
+    if (!isAdmin && project.clientId !== clientUserId) {
       throw new ForbiddenException('Access denied');
     }
 

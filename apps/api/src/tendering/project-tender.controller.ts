@@ -269,6 +269,7 @@ export class ProjectTenderController {
       user.id,
       projectId,
       bidId,
+      { isAdmin: hasRole(req.user, 'admin') },
     );
   }
 
@@ -285,6 +286,7 @@ export class ProjectTenderController {
       projectId,
       bidId,
       documentId,
+      { isAdmin: hasRole(req.user, 'admin') },
     );
   }
 
@@ -295,7 +297,9 @@ export class ProjectTenderController {
     @Param('bidId') bidId: string,
   ) {
     const user = await this.resolveUser(req);
-    return this.projectReviews.listForBidClient(user.id, projectId, bidId);
+    return this.projectReviews.listForBidClient(user.id, projectId, bidId, {
+      isAdmin: hasRole(req.user, 'admin'),
+    });
   }
 
   @Get(
@@ -315,6 +319,7 @@ export class ProjectTenderController {
       bidId,
       reviewId,
       attachmentId,
+      { isAdmin: hasRole(req.user, 'admin') },
     );
   }
 
