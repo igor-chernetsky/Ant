@@ -18283,3 +18283,28 @@ textarea[data-invalid='true']:focus {
   margin: 0.75rem 0 0;
   font-size: 0.8rem;
 }
+
+/* Admin read-only intake answers */
+.intake-answers-panel-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.intake-answers-panel-item {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.intake-answers-panel-prompt {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.intake-answers-panel-value {
+  color: var(--muted);
+  font-size: 0.9rem;
+  white-space: pre-wrap;
+}

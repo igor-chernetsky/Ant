@@ -20,6 +20,7 @@ import { AnalyticsEvents, trackLandingEvent } from '@/lib/analytics';
 import { isAmendableProjectStatus } from '@/lib/amendments';
 import { ContractorProjectPanel } from '@/components/ContractorProjectPanel';
 import { IntakeWizard } from '@/components/IntakeWizard';
+import { IntakeAnswersPanel } from '@/components/IntakeAnswersPanel';
 import { ProjectHero, ProjectHeroSidebar } from '@/components/ProjectHero';
 import { ProjectNextStepBanner } from '@/components/ProjectNextStepBanner';
 import { ProjectBriefCard } from '@/components/ProjectBriefCard';
@@ -1056,6 +1057,12 @@ export function ProjectDetailPageClient({
                     onUpdated={(updated) => setProject(updated)}
                   />
                 </div>
+              )}
+
+              {isAdminViewer && (
+                <IntakeAnswersPanel
+                  answers={brief?.ai?.intake?.answers ?? []}
+                />
               )}
 
               {showAdminInvite && (

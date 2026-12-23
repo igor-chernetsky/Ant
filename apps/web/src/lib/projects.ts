@@ -94,6 +94,7 @@ export interface ProjectBriefV1 {
         skipped?: boolean;
         customText?: string;
         answeredAt: string;
+        question?: IntakeQuestion;
       }>;
       currentQuestion: IntakeQuestion | null;
       askedQuestionIds: string[];

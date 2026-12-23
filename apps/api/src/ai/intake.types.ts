@@ -28,6 +28,14 @@ export interface IntakeAnswer {
   skipped?: boolean;
   customText?: string;
   answeredAt: string;
+  /**
+   * The full question definition (prompt + options) this answer belongs to.
+   *
+   * Persisted alongside the answer so a read-only viewer (the admin) can render
+   * "question → answer" without relying on the browser's editing history; only the
+   * current question used to be kept on the intake.
+   */
+  question?: IntakeQuestion;
 }
 
 export interface IntakeState {

@@ -233,6 +233,7 @@ export class IntakeService {
         answer.questionId === dto.questionId
           ? {
               ...answer,
+              question: pastQuestion,
               value: parsedPast.value,
               skipped: parsedPast.skipped,
               customText: parsedPast.customText,
@@ -271,6 +272,7 @@ export class IntakeService {
       ...intake.answers.filter((a) => a.questionId !== current.id),
       {
         questionId: current.id,
+        question: current,
         value: parsed.value,
         skipped: parsed.skipped,
         customText: parsed.customText,
