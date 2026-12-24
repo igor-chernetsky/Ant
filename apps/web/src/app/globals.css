@@ -18406,3 +18406,39 @@ textarea[data-invalid='true']:focus {
   margin: 0 0 0.9rem;
   color: var(--muted);
 }
+
+/* SEO cost guide */
+.seo-cost-total {
+  font-size: 1.75rem;
+  font-weight: 700;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.seo-cost-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.seo-cost-table th,
+.seo-cost-table td {
+  text-align: left;
+  padding: 0.6rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.seo-cost-table th {
+  font-weight: 600;
+}
+
+.seo-cost-band {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.seo-cost-note {
+  font-weight: 400;
+  font-size: 0.85rem;
+}

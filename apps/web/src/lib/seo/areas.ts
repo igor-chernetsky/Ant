@@ -334,6 +334,7 @@ export interface SeoAreaUi {
   otherAreasHeading: string;
   cta: string;
   ctaSub: string;
+  costGuide: string;
 }
 
 export const SEO_AREA_UI: Record<'en' | 'th', SeoAreaUi> = {
@@ -344,6 +345,7 @@ export const SEO_AREA_UI: Record<'en' | 'th', SeoAreaUi> = {
     otherAreasHeading: 'Other areas we serve',
     cta: 'Post your project — it\u2019s free',
     ctaSub: 'Get matched with local contractors and compare quotes.',
+    costGuide: 'See construction costs per m\u00B2',
   },
   th: {
     servicesHeading: 'บริการ',
@@ -352,6 +354,7 @@ export const SEO_AREA_UI: Record<'en' | 'th', SeoAreaUi> = {
     otherAreasHeading: 'พื้นที่อื่น ๆ ที่ให้บริการ',
     cta: 'โพสต์โครงการของคุณ — ฟรี',
     ctaSub: 'จับคู่ผู้รับเหมาในพื้นที่และเปรียบเทียบราคา',
+    costGuide: 'ดูค่าก่อสร้างต่อตารางเมตร',
   },
 };
 

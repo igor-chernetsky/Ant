@@ -98,6 +98,9 @@ export default async function AreaPage({ params }: AreaPageProps) {
             {ui.cta}
           </Link>
           <p className="muted">{ui.ctaSub}</p>
+          <Link href="/prices/construction-cost-per-sqm" className="text-link">
+            {ui.costGuide}
+          </Link>
         </header>
 
         <section className="seo-area-section">

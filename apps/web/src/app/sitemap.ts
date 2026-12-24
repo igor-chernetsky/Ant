@@ -99,13 +99,14 @@ async function anonymousProjectDetailIsReachable(
 }
 
 /**
- * Service-area landing pages (hub + per-region) with en/th `hreflang` only —
+ * SEO landing pages (service areas + pricing guide) with en/th `hreflang` only —
  * Russian is not authored for these pages, so it is not advertised to crawlers.
  */
-function collectAreaEntries(base: string): MetadataRoute.Sitemap {
+function collectSeoLandingEntries(base: string): MetadataRoute.Sitemap {
   const entries: MetadataRoute.Sitemap = [];
   const paths = [
     '/areas',
+    '/prices/construction-cost-per-sqm',
     ...SEO_AREA_SLUGS.map((slug) => `/areas/${slug}`),
   ];
   const lastModified = new Date();
@@ -204,5 +205,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const projectEntries = await collectProjectEntries(base, lastModified);
 
-  return [...staticEntries, ...collectAreaEntries(base), ...projectEntries];
+  return [...staticEntries, ...collectSeoLandingEntries(base), ...projectEntries];
 }
