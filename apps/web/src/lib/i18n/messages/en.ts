@@ -178,6 +178,7 @@ export const en = {
     clientAgreement: 'Client Agreement',
     contractorAgreement: 'Contractor Agreement',
     materials: 'Materials marketplaces',
+    serviceAreas: 'Service areas',
     help: 'Help',
     forClients: 'For clients',
     forContractors: 'For contractors',

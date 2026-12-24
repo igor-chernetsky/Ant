@@ -179,6 +179,7 @@ export const ru: Messages = {
     clientAgreement: 'Клиентское соглашение',
     contractorAgreement: 'Соглашение подрядчика',
     materials: 'Площадки стройматериалов',
+    serviceAreas: 'Регионы',
     help: 'Помощь',
     forClients: 'Для заказчиков',
     forContractors: 'Для подрядчиков',

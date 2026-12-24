@@ -9,6 +9,7 @@ import {
   sitemapProjectPriority,
 } from '@/lib/sitemap-crawl-policy';
 import { SITEMAP_PATHS } from '@/lib/seo';
+import { SEO_AREA_SLUGS } from '@/lib/seo/areas';
 import { SUPPORTED_LOCALES } from '@/lib/i18n/locales';
 import { localeAlternates, localizePath } from '@/lib/locale-path';
 
@@ -97,6 +98,34 @@ async function anonymousProjectDetailIsReachable(
   }
 }
 
+/**
+ * Service-area landing pages (hub + per-region) with en/th `hreflang` only —
+ * Russian is not authored for these pages, so it is not advertised to crawlers.
+ */
+function collectAreaEntries(base: string): MetadataRoute.Sitemap {
+  const entries: MetadataRoute.Sitemap = [];
+  const paths = [
+    '/areas',
+    ...SEO_AREA_SLUGS.map((slug) => `/areas/${slug}`),
+  ];
+  const lastModified = new Date();
+
+  for (const path of paths) {
+    const en = `${base}${localizePath(path, 'en')}`;
+    const th = `${base}${localizePath(path, 'th')}`;
+    for (const url of [en, th]) {
+      entries.push({
+        url,
+        lastModified,
+        changeFrequency: 'monthly',
+        priority: 0.7,
+        alternates: { languages: { en, th } },
+      });
+    }
+  }
+  return entries;
+}
+
 async function collectProjectEntries(
   base: string,
   lastModified: Date,
@@ -175,5 +204,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const projectEntries = await collectProjectEntries(base, lastModified);
 
-  return [...staticEntries, ...projectEntries];
+  return [...staticEntries, ...collectAreaEntries(base), ...projectEntries];
 }

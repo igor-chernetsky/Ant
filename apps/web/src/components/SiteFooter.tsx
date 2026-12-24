@@ -44,6 +44,9 @@ export function SiteFooter() {
           <Link href="/materials" className="text-link">
             {t('footer.materials')}
           </Link>
+          <Link href="/areas" className="text-link">
+            {t('footer.serviceAreas')}
+          </Link>
           <Link href="/privacy" className="text-link">
             {t('footer.privacyPolicy')}
           </Link>

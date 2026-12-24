@@ -179,6 +179,7 @@ export const th: Messages = {
     clientAgreement: 'ข้อตกลงลูกค้า',
     contractorAgreement: 'ข้อตกลงผู้รับเหมา',
     materials: 'แพลตฟอร์มวัสดุ',
+    serviceAreas: 'พื้นที่ให้บริการ',
     help: 'ช่วยเหลือ',
     forClients: 'สำหรับลูกค้า',
     forContractors: 'สำหรับผู้รับเหมา',
