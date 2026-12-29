@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { JsonLd } from '@/components/JsonLd';
+import { SeoPageShell } from '@/components/SeoPageShell';
 import { breadcrumbJsonLd, faqPageJsonLd } from '@/lib/seo-jsonld';
 import { breadcrumbTrail, ogLocaleFor, openGraphImage } from '@/lib/seo';
 import { resolveAppBaseUrl } from '@/lib/app-base-url';
@@ -85,6 +86,7 @@ export default async function ServicePage({ params }: ServicePageProps) {
           ),
         ]}
       />
+      <SeoPageShell>
       <main className="seo-area">
         <header className="seo-area-hero">
           <h1>{service.h1[lang]}</h1>
@@ -119,6 +121,7 @@ export default async function ServicePage({ params }: ServicePageProps) {
           </ul>
         </nav>
       </main>
+      </SeoPageShell>
     </>
   );
 }

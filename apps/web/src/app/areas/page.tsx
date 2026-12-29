@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { JsonLd } from '@/components/JsonLd';
+import { SeoPageShell } from '@/components/SeoPageShell';
 import { breadcrumbJsonLd } from '@/lib/seo-jsonld';
 import { breadcrumbTrail, ogLocaleFor, openGraphImage } from '@/lib/seo';
 import { resolveAppBaseUrl } from '@/lib/app-base-url';
@@ -54,6 +55,7 @@ export default async function AreasHubPage() {
           breadcrumbTrail(locale, { name: hub.h1, path: '/areas' }),
         )}
       />
+      <SeoPageShell>
       <main className="seo-area">
         <header className="seo-area-hero">
           <h1>{hub.h1}</h1>
@@ -72,6 +74,7 @@ export default async function AreasHubPage() {
           </ul>
         </nav>
       </main>
+      </SeoPageShell>
     </>
   );
 }

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { JsonLd } from '@/components/JsonLd';
+import { SeoPageShell } from '@/components/SeoPageShell';
 import { breadcrumbJsonLd, faqPageJsonLd } from '@/lib/seo-jsonld';
 import {
   breadcrumbTrail,
@@ -90,6 +91,7 @@ export default async function AreaPage({ params }: AreaPageProps) {
           ),
         ]}
       />
+      <SeoPageShell>
       <main className="seo-area">
         <header className="seo-area-hero">
           <h1>{area.h1[lang]}</h1>
@@ -142,6 +144,7 @@ export default async function AreaPage({ params }: AreaPageProps) {
           </ul>
         </nav>
       </main>
+      </SeoPageShell>
     </>
   );
 }

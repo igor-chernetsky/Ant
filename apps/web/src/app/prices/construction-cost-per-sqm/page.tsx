@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { JsonLd } from '@/components/JsonLd';
+import { SeoPageShell } from '@/components/SeoPageShell';
 import { breadcrumbJsonLd, faqPageJsonLd } from '@/lib/seo-jsonld';
 import { breadcrumbTrail, ogLocaleFor, openGraphImage } from '@/lib/seo';
 import { resolveAppBaseUrl } from '@/lib/app-base-url';
@@ -76,6 +77,7 @@ export default async function ConstructionCostPage() {
           ),
         ]}
       />
+      <SeoPageShell>
       <main className="seo-area">
         <header className="seo-area-hero">
           <h1>{ui.h1}</h1>
@@ -156,6 +158,7 @@ export default async function ConstructionCostPage() {
           </ul>
         </section>
       </main>
+      </SeoPageShell>
     </>
   );
 }

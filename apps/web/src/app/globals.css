@@ -421,6 +421,24 @@ body {
   font-size: 0.9rem;
 }
 
+.site-footer-languages {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.site-footer-languages .text-link {
+  font-size: 0.9rem;
+}
+
+.site-footer-languages .text-link:not(:last-child)::after {
+  content: '|';
+  margin-left: 0.5rem;
+  color: var(--muted);
+  pointer-events: none;
+}
+
 .site-footer-social {
   display: flex;
   align-items: center;
@@ -18464,4 +18482,48 @@ textarea[data-invalid='true']:focus {
 .impersonation-banner .text-link {
   color: #1f2937;
   text-decoration: underline;
+}
+
+/* SEO landing hero panel with background image */
+.seo-area-hero {
+  position: relative;
+  padding: 3rem 2rem;
+  border-radius: 16px;
+  overflow: hidden;
+  min-height: 280px;
+  align-content: center;
+  background: url('/home-hero-guest.webp') center / cover no-repeat;
+  color: #fff;
+}
+
+.seo-area-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    120deg,
+    rgba(10, 20, 35, 0.88),
+    rgba(10, 20, 35, 0.45)
+  );
+}
+
+.seo-area-hero > * {
+  position: relative;
+  z-index: 1;
+}
+
+.seo-area-hero h1 {
+  color: #fff;
+}
+
+.seo-area-hero .seo-area-lead {
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.seo-area-hero .muted {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.seo-area-hero .text-link {
+  color: #fff;
 }
