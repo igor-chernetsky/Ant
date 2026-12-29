@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { GoogleAnalytics } from '@/components/GoogleAnalytics';
 import { GoogleTagManager } from '@/components/GoogleTagManager';
 import { LandingAnalytics } from '@/components/LandingAnalytics';
+import { ImpersonationBanner } from '@/components/ImpersonationBanner';
 import { InAppNotificationsProvider } from '@/components/InAppNotificationsProvider';
 import { JsonLd } from '@/components/JsonLd';
 import { LocaleProvider } from '@/components/LocaleProvider';
@@ -93,6 +94,7 @@ export default async function RootLayout({
         <JsonLd data={[organizationJsonLd(), websiteJsonLd(lang)]} />
         <SessionProvider>
           <LocaleProvider initialLocale={lang}>
+            <ImpersonationBanner />
             <InAppNotificationsProvider>
               {children}
               <NotificationToasts />

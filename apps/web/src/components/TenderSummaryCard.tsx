@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { formatThb } from '@/lib/estimate';
 import type { Project } from '@/lib/projects';
@@ -48,6 +49,7 @@ export function TenderSummaryCard({
 }: TenderSummaryCardProps) {
   const { t, locale } = useTranslation();
   const { formatTenderStatus } = useAppFormatters();
+  const searchParams = useSearchParams();
   const [tender, setTender] = useState<Tender | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -186,7 +188,13 @@ export function TenderSummaryCard({
     (tender.status === 'open' || tender.status === 'draft') &&
     (tender.applicationCount ?? tender.bids.length) === 0;
   const bidsHref = `/projects/${projectId}/bids`;
-  const deadlineExpired = Boolean(tender?.applicationsDeadlinePassed);
+  /**
+   * `?test=deadline` forces the "extend deadline" block for a visual preview, even
+   * when the tender's own deadline has not passed and nothing would be submitted.
+   */
+  const testDeadline = searchParams?.get('test') === 'deadline';
+  const deadlineExpired =
+    testDeadline || Boolean(tender?.applicationsDeadlinePassed);
   const staleNoResponses = tenderHasStaleEmptyResponses(tender);
   const showStaleInviteSuggest = Boolean(tender && staleNoResponses);
   const isTenderBeginning =

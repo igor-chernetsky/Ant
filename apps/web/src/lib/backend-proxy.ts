@@ -11,6 +11,10 @@ import {
 import { DEFAULT_LOCALE, isLocale, LOCALE_COOKIE } from '@/lib/i18n';
 import { LOCALE_REQUEST_HEADER } from '@/lib/locale-request';
 import {
+  IMPERSONATION_COOKIE,
+  IMPERSONATION_HEADER,
+} from '@/lib/impersonation';
+import {
   guestApiPathForProjectPath,
   readGuestProjectToken,
 } from '@/lib/guest-project';
@@ -78,6 +82,7 @@ async function fetchBackend(
       merged[key] = value;
     }
   }
+  Object.assign(merged, await impersonationHeader());
   const hasContentType = Object.keys(merged).some(
     (key) => key.toLowerCase() === 'content-type',
   );
@@ -224,6 +229,20 @@ async function clientIpHeader(): Promise<Record<string, string>> {
     }
   } catch {
     // headers() only works inside a request context.
+  }
+  return {};
+}
+
+/** Admin "view as user" token forwarded to the API when present. */
+async function impersonationHeader(): Promise<Record<string, string>> {
+  try {
+    const jar = await cookies();
+    const value = jar.get(IMPERSONATION_COOKIE)?.value;
+    if (value) {
+      return { [IMPERSONATION_HEADER]: value };
+    }
+  } catch {
+    // cookies() only works inside a request context.
   }
   return {};
 }
@@ -464,6 +483,7 @@ export async function proxyOptionalBackendJson(
       finalized.Authorization = `Bearer ${auth.accessToken}`;
       refreshed = auth.refreshed;
     }
+    Object.assign(finalized, await impersonationHeader());
 
     let backendResponse = await fetch(`${apiUrl}${path}`, {
       ...init,

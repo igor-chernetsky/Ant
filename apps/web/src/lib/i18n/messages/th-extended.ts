@@ -615,6 +615,10 @@ export const thExtended = {
     deleteUserKeycloakPending:
       "ซ่อนบัญชีในแพลตฟอร์มแล้ว แต่ลบใน Keycloak ไม่สำเร็จ ลองใหม่เพื่อให้การลบเสร็จสมบูรณ์",
     deleteUserFailed: "ลบบัญชีไม่สำเร็จ",
+    viewAsUser: "ดูในฐานะผู้ใช้",
+    viewAsUserFailed: "เริ่มโหมดดูในฐานะผู้ใช้ไม่สำเร็จ",
+    impersonationActive: "กำลังดูในฐานะ {name} — อ่านอย่างเดียว",
+    impersonationExit: "ออก",
     syncRolesAction: "ให้สิทธิ์ที่ขาดอยู่",
     syncRolesConfirmTitle: "ให้สิทธิ์ที่ขาดอยู่หรือไม่?",
     syncRolesConfirmBody:

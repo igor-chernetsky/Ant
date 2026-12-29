@@ -275,6 +275,16 @@ enum CompletionRequestRole {
   contractor
 }
 
+model AdminImpersonationLog {
+  id           String   @id @default(uuid())
+  adminUserId  String   @map("admin_user_id")
+  targetUserId String   @map("target_user_id")
+  reason       String?
+  startedAt    DateTime @default(now()) @map("started_at")
+
+  @@map("admin_impersonation_log")
+}
+
 model NotificationEmailLog {
   id        String                @id @default(uuid())
   userId    String                @map("user_id")

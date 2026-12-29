@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { LoginModal } from '@/components/LoginModal';
 import { useTranslation } from '@/components/LocaleProvider';
@@ -24,11 +25,13 @@ import {
   type ContractorVerificationStatus,
   type SupplyProfileKind,
 } from '@/lib/verification';
+import { startImpersonation } from '@/lib/impersonation';
 
 type FilterKey = ContractorVerificationStatus | '' | 'new_contractor';
 
 export default function AdminContractorsPage() {
   const { t } = useTranslation();
+  const router = useRouter();
   const { formatVerificationStatus, formatDocumentCategory } = useAppFormatters();
   const { me, ready: sessionReady, refreshSession, signOut } = useSession();
   const [ready, setReady] = useState(false);
@@ -246,6 +249,23 @@ export default function AdminContractorsPage() {
         err instanceof Error ? err.message : t('admin.deleteUserFailed'),
       );
     } finally {
+      setBusy(false);
+    }
+  };
+
+  /** Open the contractor's workspace read-only, as them. */
+  const handleViewAs = async () => {
+    if (!detail) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await startImpersonation(detail.userId);
+      router.push('/projects');
+      router.refresh();
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error ? err.message : t('admin.viewAsUserFailed'),
+      );
       setBusy(false);
     }
   };
@@ -637,6 +657,14 @@ export default function AdminContractorsPage() {
                     <p className="muted doc-hint">
                       {t('admin.deleteUserHint')}
                     </p>
+                    <button
+                      type="button"
+                      className="secondary"
+                      disabled={busy}
+                      onClick={() => void handleViewAs()}
+                    >
+                      {t('admin.viewAsUser')}
+                    </button>
                     <button
                       type="button"
                       className="danger"

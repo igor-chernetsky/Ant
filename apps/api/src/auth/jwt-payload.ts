@@ -6,6 +6,11 @@ export interface JwtPayload {
   realm_access?: {
     roles?: string[];
   };
+  /** Present when an admin is viewing the app as another user (read-only). */
+  impersonation?: {
+    adminId: string;
+    targetId: string;
+  };
 }
 
 /**

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { LoginModal } from '@/components/LoginModal';
 import { useTranslation } from '@/components/LocaleProvider';
@@ -19,6 +19,7 @@ import {
 import { formatThb } from '@/lib/estimate';
 import { formatDateTime } from '@/lib/projects';
 import { isAdmin } from '@/lib/verification';
+import { startImpersonation } from '@/lib/impersonation';
 import { useConfirmDialog } from '@/hooks/useConfirmDialog';
 
 function clientLabel(item: Pick<AdminClientListItem, 'displayName' | 'email'>) {
@@ -60,6 +61,7 @@ function AdminClientsFallback() {
 
 function AdminClientsContent() {
   const { t } = useTranslation();
+  const router = useRouter();
   const searchParams = useSearchParams();
   const initialClientId = searchParams.get('id');
   const { formatProjectStatus, formatProjectType } = useAppFormatters();
@@ -149,6 +151,24 @@ function AdminClientsContent() {
       }
     },
     [confirm, loadList, openDetail, selectedId, t],
+  );
+
+  const handleViewAs = useCallback(
+    async (item: AdminClientListItem) => {
+      setBusy(true);
+      setError(null);
+      try {
+        await startImpersonation(item.id);
+        router.push('/projects');
+        router.refresh();
+      } catch (err: unknown) {
+        setError(
+          err instanceof Error ? err.message : t('admin.viewAsUserFailed'),
+        );
+        setBusy(false);
+      }
+    },
+    [router, t],
   );
 
   useEffect(() => {
@@ -332,6 +352,17 @@ function AdminClientsContent() {
                               {formatDateTime(item.createdAt)}
                             </td>
                             <td>
+                              <button
+                                type="button"
+                                className="secondary"
+                                disabled={busy}
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  void handleViewAs(item);
+                                }}
+                              >
+                                {t('admin.viewAsUser')}
+                              </button>{' '}
                               <button
                                 type="button"
                                 className="danger"

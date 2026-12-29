@@ -616,6 +616,10 @@ export const enExtended = {
     deleteUserKeycloakPending:
       "Account hidden in the platform, but the Keycloak identity could not be removed. Retry to finish the cleanup.",
     deleteUserFailed: "Failed to delete the account",
+    viewAsUser: "View as user",
+    viewAsUserFailed: "Failed to start view-as mode",
+    impersonationActive: "Viewing as {name} — read-only",
+    impersonationExit: "Exit",
     syncRolesAction: "Grant missing supply roles",
     syncRolesConfirmTitle: "Grant missing roles?",
     syncRolesConfirmBody:

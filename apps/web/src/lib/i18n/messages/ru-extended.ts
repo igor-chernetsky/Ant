@@ -618,6 +618,10 @@ export const ruExtended = {
     deleteUserKeycloakPending:
       "Аккаунт скрыт в платформе, но удалить его в Keycloak не удалось. Повторите, чтобы завершить очистку.",
     deleteUserFailed: "Не удалось удалить аккаунт",
+    viewAsUser: "Открыть от лица",
+    viewAsUserFailed: "Не удалось войти в режим просмотра",
+    impersonationActive: "Просмотр от лица {name} — только чтение",
+    impersonationExit: "Выйти",
     syncRolesAction: "Выдать недостающие роли",
     syncRolesConfirmTitle: "Выдать недостающие роли?",
     syncRolesConfirmBody:
