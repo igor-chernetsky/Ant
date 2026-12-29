@@ -10,6 +10,7 @@ import {
 } from '@/lib/sitemap-crawl-policy';
 import { SITEMAP_PATHS } from '@/lib/seo';
 import { SEO_AREA_SLUGS } from '@/lib/seo/areas';
+import { SERVICE_SLUGS } from '@/lib/seo/services';
 import { SUPPORTED_LOCALES } from '@/lib/i18n/locales';
 import { localeAlternates, localizePath } from '@/lib/locale-path';
 
@@ -107,7 +108,9 @@ function collectSeoLandingEntries(base: string): MetadataRoute.Sitemap {
   const paths = [
     '/areas',
     '/prices/construction-cost-per-sqm',
+    '/services',
     ...SEO_AREA_SLUGS.map((slug) => `/areas/${slug}`),
+    ...SERVICE_SLUGS.map((slug) => `/services/${slug}`),
   ];
   const lastModified = new Date();
 

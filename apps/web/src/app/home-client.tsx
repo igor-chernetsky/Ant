@@ -39,6 +39,7 @@ import {
   type CreateProjectInput,
   type Project,
 } from '@/lib/projects';
+import { serviceTopicDraft } from '@/lib/seo/services';
 import { BecomeRoleModal } from '@/components/BecomeRoleModal';
 import {
   fetchPublicProjects,
@@ -370,8 +371,11 @@ export function HomePageClient({
     router.replace('/', { scroll: false });
 
     // Project creation is open to everyone; a guest fills the form and is asked
-    // to register when publishing it. Ad traffic arrives here (`/?create=1`).
-    openCreateModal('ad_deeplink');
+    // to register when publishing it. Ad traffic arrives here (`/?create=1`), and
+    // service landing pages add `&topic=<slug>` to pre-fill the form's topic.
+    const topic = params.get('topic');
+    const draft = topic ? serviceTopicDraft(topic, locale) : null;
+    openCreateModal('ad_deeplink', draft);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionReady, router]);
 
@@ -539,12 +543,15 @@ export function HomePageClient({
       .catch(() => setAdSlides([]));
   }, []);
 
-  const openCreateModal = (placement: CtaPlacement) => {
+  const openCreateModal = (
+    placement: CtaPlacement,
+    draft: CreateProjectInput | null = null,
+  ) => {
     trackLandingEvent(AnalyticsEvents.ctaClick, {
       placement,
       is_guest: !me,
     });
-    setPendingDraft(null);
+    setPendingDraft(draft);
     setCreateOpen(true);
   };
 

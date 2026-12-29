@@ -151,7 +151,9 @@ export function CreateProjectModal({
     // listing it as a dependency keeps a parent re-render from wiping what the
     // user is typing.
     const draft = initialDraft;
-    setRestoredDraft(Boolean(draft));
+    // Only a real restored draft (one that already has a title) shows the note;
+    // a service-topic pre-fill has an empty title and must not look "restored".
+    setRestoredDraft(Boolean(draft?.title));
 
     setTitle(draft?.title ?? '');
     setDescription(draft?.description ?? '');
